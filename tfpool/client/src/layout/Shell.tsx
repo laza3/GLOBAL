@@ -67,7 +67,7 @@ export function Shell() {
         <div className="sb-brand">
           <BrandLogo />
           <div className="sb-text">
-            <div className="sb-name">TF POOL</div>
+            <div className="sb-name">{me.business.name}</div>
             <div className="sb-tag">{me.business.tagline || 'Gestion'}</div>
           </div>
         </div>

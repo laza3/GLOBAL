@@ -100,9 +100,9 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
   );
 }
 
-export function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
+export function Segmented<T extends string>({ value, onChange, options, block }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; block?: boolean }) {
   return (
-    <div className="segmented" role="tablist">
+    <div className={clsx('segmented', block && 'block')} role="tablist">
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} className={clsx(value === o.value && 'active')} onClick={() => onChange(o.value)}>
           {o.label}

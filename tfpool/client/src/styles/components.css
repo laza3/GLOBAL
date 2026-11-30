@@ -141,6 +141,9 @@
 .segmented button.active { background: var(--surface-3); color: var(--text); box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight); }
 :root[data-theme='dark'] .segmented button.active { background: var(--brand); color: var(--on-brand); box-shadow: 0 2px 10px -3px var(--brand-glow); }
 
+.segmented.block { display: flex; width: 100%; }
+.segmented.block button { flex: 1; height: auto; min-height: 34px; padding: 6px 8px; line-height: 1.2; white-space: normal; }
+
 /* Tabs soulignés */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }

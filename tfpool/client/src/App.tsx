@@ -7,6 +7,8 @@ import Dashboard from '@/pages/Dashboard';
 import TablesPage from '@/pages/tables/TablesPage';
 import CashPage from '@/pages/Cash';
 import SettingsPage from '@/pages/settings/SettingsPage';
+import OrdersPage from '@/pages/orders/OrdersPage';
+import StockPage from '@/pages/stock/StockPage';
 import { PrintHost } from '@/components/Ticket';
 import { NAV } from '@/layout/nav';
 import { Empty } from '@/components/ui';
@@ -31,6 +33,8 @@ export default function App() {
           <Route index element={<Guard perms={['dashboard.view']}><Dashboard /></Guard>} />
           <Route path="tables" element={<Guard perms={['tables.view']}><TablesPage /></Guard>} />
           <Route path="caisse" element={<Guard perms={['cash.view', 'payments.create', 'cash.register']}><CashPage /></Guard>} />
+          <Route path="commandes" element={<Guard perms={['orders.view']}><OrdersPage /></Guard>} />
+          <Route path="stock" element={<Guard perms={['products.view', 'stock.view']}><StockPage /></Guard>} />
           <Route path="parametres" element={<Guard perms={['settings.view', 'settings.manage', 'tariffs.view', 'tables.manage']}><SettingsPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

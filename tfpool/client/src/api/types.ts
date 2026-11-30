@@ -224,3 +224,103 @@ export interface Paged<T> {
   total: number;
   items: T[];
 }
+
+export interface Category {
+  id: number;
+  name: string;
+  kind: 'drink' | 'food' | 'other';
+  position: number;
+  isActive: boolean;
+  productCount: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  categoryKind: 'drink' | 'food' | 'other';
+  kind: 'item' | 'ingredient';
+  sku: string | null;
+  unit: string;
+  salePrice: number;
+  purchasePrice: number | null;
+  recipeCost: number | null;
+  trackStock: boolean;
+  stockQty: number;
+  lowStockThreshold: number;
+  isLow: boolean;
+  available: number | null;
+  supplierId: number | null;
+  supplierName: string | null;
+  isActive: boolean;
+  notes: string | null;
+  components: { componentId: number; name: string; qty: number; unit: string }[];
+}
+
+export interface Supplier {
+  id: number;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  notes: string | null;
+  isActive: boolean;
+  productCount: number;
+}
+
+export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';
+
+export interface OrderDto {
+  id: number;
+  number: string;
+  status: OrderStatus;
+  tableId: number | null;
+  tableName: string | null;
+  loungeTableId: number | null;
+  loungeTableName: string | null;
+  sessionId: number | null;
+  customerId: number | null;
+  customerName: string | null;
+  invoiceId: number | null;
+  invoiceNumber: string | null;
+  invoiceStatus: string | null;
+  billingMode: 'session' | 'tab' | 'separate';
+  note: string | null;
+  total: number;
+  createdAt: number;
+  updatedAt: number;
+  servedAt: number | null;
+  cancelledAt: number | null;
+  cancelReason: string | null;
+  createdBy: string | null;
+  items: { id: number; productId: number; name: string; qty: number; unitPrice: number; lineTotal: number; note: string | null; voided: boolean }[];
+}
+
+export interface LoungeTable {
+  id: number;
+  name: string;
+  seats: number;
+  position: number;
+  status: 'free' | 'occupied';
+  tab: { invoiceId: number; number: string; total: number; paid: number; remaining: number; since: number; customerName: string | null } | null;
+  ordersActive: number;
+  ordersReady: number;
+  oldestActiveOrderAt: number | null;
+}
+
+export interface StockMovement {
+  id: number;
+  productId: number;
+  productName: string;
+  unit: string;
+  type: string;
+  typeLabel: string;
+  qty: number;
+  balanceAfter: number;
+  unitCost: number | null;
+  supplierName: string | null;
+  note: string | null;
+  at: number;
+  user: string | null;
+}

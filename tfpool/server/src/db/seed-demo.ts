@@ -19,7 +19,7 @@ import { businessDate, addDays } from '@shared/time';
 import { formatDuration } from '@shared/time';
 import { addLine, createInvoice, recalcInvoice, registerTotals } from '../modules/cash/service';
 import { getDefaultPlan, planConfig } from '../modules/tariffs/service';
-import { seedDemoOrders } from './seed-demo-orders';
+import { seedDemoCatalog, seedDemoOrders, finalizeDemoStock } from './seed-demo-orders';
 
 export const DEMO_PASSWORD = 'Demo-2026-Tfpool';
 const file = process.env.TFPOOL_DB ?? path.join(config.dataDir, 'demo', 'tfpool-demo.db');
@@ -49,6 +49,7 @@ async function main() {
 
   const role = (k: string) => (db.prepare('SELECT id FROM roles WHERE key = ?').get(k) as { id: number }).id;
   const mkUser = (u: string, name: string, r: string) => Number(db.prepare('INSERT INTO users (username, display_name, role_id, password_hash, created_at, updated_at) VALUES (?,?,?,?,?,?)').run(u, name, role(r), hash, now, now).lastInsertRowid);
+  db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('business', ?, ?)").run(JSON.stringify({ name: 'TF POOL — DÉMO', tagline: 'Données fictives' }), now);
   const admin = mkUser('demo-gerant', 'Gérant (démo)', 'admin');
   const cashier = mkUser('demo-caisse', 'Caissier (démo)', 'cashier');
   const staff = mkUser('demo-employe', 'Employé (démo)', 'employee');
@@ -66,6 +67,7 @@ async function main() {
   const tables = (db.prepare('SELECT id, name FROM billiard_tables ORDER BY position').all() as { id: number; name: string }[]);
 
   const DAYS = 14;
+  const catalog = seedDemoCatalog(db, admin, now, Date.parse(addDays(businessDate(now, 0), -DAYS) + 'T06:00:00Z') - 3 * 3600_000);
   const todayStr = businessDate(now, 0);
   let payKey = 0;
   for (let d = DAYS - 1; d >= 0; d--) {
@@ -109,7 +111,7 @@ async function main() {
         recalcInvoice(invId);
       }
     }
-    seedDemoOrders({ db, date, dayStart, regId, cashier, staff, cash, mobile, isToday, now, rnd, pick, customers, busy, tag: () => `demo-${++payKey}` });
+    seedDemoOrders({ db, date, dayStart, regId, cashier, staff, cash, mobile, isToday, now, rnd, pick, customers, busy, tag: () => `demo-${++payKey}`, catalog, dayIndex: DAYS - d });
     if (!isToday) {
       const t = registerTotals(regId);
       const diff = rnd() < 0.25 ? -Math.floor(rnd() * 3) * 500 : 0;
@@ -117,6 +119,7 @@ async function main() {
         .run(dayStart + 23 * 3600_000, cashier, t.expectedCash, t.expectedCash + diff, diff, diff ? 'Écart de rendu monnaie (démo)' : null, regId);
     }
   }
+  finalizeDemoStock(db, catalog);
   db.prepare("INSERT INTO activity_log (at, user_id, username, action, summary) VALUES (?,?,?,?,?)").run(now, admin, 'demo-gerant', 'demo.seed', 'Base de DÉMONSTRATION générée (données fictives)');
   db.pragma('wal_checkpoint(TRUNCATE)');
   db.close();

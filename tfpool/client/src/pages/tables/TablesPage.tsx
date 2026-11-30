@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Clock, Pause, Pencil, Play, Settings2, Square, TriangleAlert, User, Users, Wrench, Wallet } from 'lucide-react';
+import { CalendarClock, ConciergeBell, Clock, Pause, Pencil, Play, Settings2, Square, TriangleAlert, User, Users, Wrench, Wallet } from 'lucide-react';
 import clsx from 'clsx';
 import { computeSessionPrice } from '@shared/pricing';
 import { formatClock, formatDuration } from '@shared/time';
@@ -15,6 +15,7 @@ import { PoolTableIcon } from '@/components/icons';
 import { useToast } from '@/components/toast';
 import { PaymentDialog } from '@/components/PaymentDialog';
 import { StartModal } from './StartModal';
+import { OrderComposer } from '../orders/Composer';
 import { EndModal } from './EndModal';
 import { EditSessionModal } from './EditSessionModal';
 import { SessionHistory } from './SessionHistory';
@@ -97,6 +98,7 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
   const [startOpen, setStartOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
   const [reservedAsk, setReservedAsk] = useState<{ name: string; at: number } | null>(null);
   const s = t.session;
   const canOperate = can('sessions.operate');
@@ -170,6 +172,7 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
                 {paused ? <><Play size={18} /> Reprendre</> : <><Pause size={18} /> Pause</>}
               </Button>
               <Button size="lg" variant="primary" onClick={() => setEndOpen(true)}><Square size={16} fill="currentColor" /> Terminer</Button>
+              {can('orders.manage') && <Button size="lg" variant="ghost" icon onClick={() => setOrderOpen(true)} aria-label="Ajouter une commande" title="Commande (ajoutée à la session)"><ConciergeBell size={18} /></Button>}
               <Button size="lg" variant="ghost" icon onClick={() => setEditOpen(true)} aria-label="Client et joueurs" title="Client et joueurs"><Pencil size={17} /></Button>
             </div>
           )}
@@ -210,6 +213,7 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
       <StartModal table={t} open={startOpen} onClose={() => setStartOpen(false)} />
       {s && <EndModal session={s} tableName={t.name} open={endOpen} onClose={() => setEndOpen(false)} onPay={onPay} />}
       {s && <EditSessionModal session={s} open={editOpen} onClose={() => setEditOpen(false)} />}
+      {s && <OrderComposer ctx={{ kind: 'billiard', id: t.id, name: t.name, sessionId: s.id, customerName: s.customerName }} open={orderOpen} onClose={() => setOrderOpen(false)} />}
       <ConfirmDialog
         open={!!reservedAsk}
         onClose={() => setReservedAsk(null)}
