@@ -1,0 +1,132 @@
+/* ───────────────────────────────────────────────────────────────
+   TF POOL — design tokens
+   Palette extraite du logo officiel : jaune doré (#FBE64F), noir,
+   ardoise sombre (#111723), argent / blanc (#EAEFF3), rouge des billes.
+   ─────────────────────────────────────────────────────────────── */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0a0e15;
+  --bg-2: #0e1420;
+  --surface: #131a27;
+  --surface-2: #19223a;
+  --surface-3: #202b45;
+  --surface-hover: #1b2438;
+  --input-bg: #0e1521;
+
+  --glass-bg: rgba(19, 27, 41, 0.66);
+  --glass-bg-strong: rgba(16, 23, 36, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.07);
+
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+
+  --text: #eef2f6;
+  --text-2: #b0bac8;
+  --text-3: #8591a3;
+
+  --brand: #fbe64f;
+  --brand-hover: #ffee73;
+  --brand-press: #e6d034;
+  --on-brand: #17130a;
+  --brand-text: #fbe64f;
+  --brand-soft: rgba(251, 230, 79, 0.12);
+  --brand-line: rgba(251, 230, 79, 0.38);
+  --brand-glow: rgba(251, 230, 79, 0.18);
+
+  --ok: #3ddc97;
+  --ok-soft: rgba(61, 220, 151, 0.14);
+  --warn: #ff9f43;
+  --warn-soft: rgba(255, 159, 67, 0.15);
+  --bad: #ff6b72;
+  --bad-soft: rgba(255, 107, 114, 0.15);
+  --info: #62b6ff;
+  --info-soft: rgba(98, 182, 255, 0.15);
+
+  /* Flux de revenus (graphiques) */
+  --c-billiard: #fbe64f;
+  --c-drink: #5cc8ff;
+  --c-food: #ff8a5c;
+  --c-other: #b69cff;
+  --c-discount: #7d889a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px -8px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 60px -16px rgba(0, 0, 0, 0.65), 0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-glass: 0 10px 40px -12px rgba(0, 0, 0, 0.55);
+
+  --ambient-1: rgba(251, 230, 79, 0.07);
+  --ambient-2: rgba(70, 110, 200, 0.1);
+  --noise-opacity: 0.05;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  --font: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --sidebar-w: 268px;
+  --topbar-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #eceff4;
+  --bg-2: #e4e8ef;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --surface-3: #e9edf3;
+  --surface-hover: #f1f4f8;
+  --input-bg: #ffffff;
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(15, 22, 35, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+
+  --line: rgba(15, 22, 35, 0.08);
+  --line-strong: rgba(15, 22, 35, 0.16);
+
+  --text: #0f1623;
+  --text-2: #465165;
+  --text-3: #647084;
+
+  --brand: #fbe64f;
+  --brand-hover: #ffee73;
+  --brand-press: #e6d034;
+  --on-brand: #17130a;
+  --brand-text: #7a6300;
+  --brand-soft: rgba(230, 200, 0, 0.16);
+  --brand-line: rgba(160, 130, 0, 0.45);
+  --brand-glow: rgba(251, 230, 79, 0.4);
+
+  --ok: #0f9d63;
+  --ok-soft: rgba(15, 157, 99, 0.12);
+  --warn: #c76a00;
+  --warn-soft: rgba(199, 106, 0, 0.12);
+  --bad: #d92d3a;
+  --bad-soft: rgba(217, 45, 58, 0.1);
+  --info: #1a74d4;
+  --info-soft: rgba(26, 116, 212, 0.1);
+
+  --c-billiard: #e0b800;
+  --c-drink: #1b8fd6;
+  --c-food: #e0551f;
+  --c-other: #7a52e0;
+  --c-discount: #647084;
+
+  --shadow-sm: 0 1px 2px rgba(15, 22, 35, 0.08);
+  --shadow-md: 0 8px 24px -10px rgba(15, 22, 35, 0.18), 0 2px 6px rgba(15, 22, 35, 0.06);
+  --shadow-lg: 0 24px 60px -18px rgba(15, 22, 35, 0.3), 0 8px 20px rgba(15, 22, 35, 0.08);
+  --shadow-glass: 0 10px 40px -14px rgba(15, 22, 35, 0.22);
+
+  --ambient-1: rgba(251, 230, 79, 0.28);
+  --ambient-2: rgba(120, 150, 220, 0.2);
+  --noise-opacity: 0.035;
+}

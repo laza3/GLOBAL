@@ -14,3 +14,11 @@ npm run studio       # prévisualisation
 npx remotion still Flamants stills/f120.png --frame=120
 npm run render       # → out/flamants.mp4
 ```
+
+
+---
+
+## TF POOL — logiciel de gestion de la salle de billard
+
+Le dossier [`tfpool/`](tfpool/) contient le logiciel de gestion de TF POOL (Madagascar) : tables et sessions, caisse, commandes,
+stock, clients, réservations, tournois, finances. Voir [`tfpool/docs/ARCHITECTURE.md`](tfpool/docs/ARCHITECTURE.md).
