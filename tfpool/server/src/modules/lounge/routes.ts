@@ -7,6 +7,8 @@ import { clientIp } from '../../auth/sessions';
 import { requirePerm } from '../../auth/middleware';
 import { emitChange } from '../../lib/realtime';
 import { currentTab, loungeStatuses } from './service';
+import { invoiceDto } from '../cash/routes';
+import { orderDtos, type OrderRow } from '../orders/service';
 
 export const loungeRouter = Router(); // /api/lounge-tables
 
@@ -72,4 +74,17 @@ loungeRouter.post('/:id/active', requirePerm('tables.manage'), (req, res) => {
   });
   emitChange('lounge', 'dashboard', 'activity');
   res.json({ ok: true });
+});
+
+/** Détail d'une table client : addition ouverte + commandes (actives et celles de l'addition en cours). */
+loungeRouter.get('/:id', requirePerm('orders.view', 'tables.view'), (req, res) => {
+  const id = intParam(req);
+  const db = getDb();
+  const t = db.prepare('SELECT id, name, seats FROM lounge_tables WHERE id = ?').get(id) as { id: number; name: string; seats: number } | undefined;
+  if (!t) throw notFound('Table client introuvable.');
+  const tab = currentTab(id);
+  const rows = db
+    .prepare("SELECT * FROM orders WHERE lounge_table_id = ? AND (status IN ('pending','preparing','ready') OR (invoice_id = ? AND status <> 'cancelled')) ORDER BY created_at, id")
+    .all(id, tab?.id ?? 0) as OrderRow[];
+  res.json({ table: t, tab: tab ? invoiceDto(tab) : null, orders: orderDtos(rows) });
 });

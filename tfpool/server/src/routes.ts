@@ -6,6 +6,9 @@ import { tariffsRouter } from './modules/tariffs/routes';
 import { cashRouter, invoicesRouter, methodsRouter, paymentsRouter } from './modules/cash/routes';
 import { customersRouter } from './modules/customers/routes';
 import { loungeRouter } from './modules/lounge/routes';
+import { catalogRouter } from './modules/catalog/routes';
+import { stockRouter } from './modules/stock/routes';
+import { ordersRouter } from './modules/orders/routes';
 
 /**
  * Enregistre les routes des modules métier. Les modules sont ajoutés phase par phase
@@ -22,4 +25,7 @@ export function registerOperationalRoutes(api: Router) {
   api.use('/payment-methods', methodsRouter);
   api.use('/customers', customersRouter);
   api.use('/lounge-tables', loungeRouter);
+  api.use('/catalog', catalogRouter);
+  api.use('/stock', stockRouter);
+  api.use('/orders', ordersRouter);
 }

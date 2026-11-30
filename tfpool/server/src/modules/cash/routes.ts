@@ -74,7 +74,7 @@ const paymentDto = (p: Record<string, any>) => ({
 const PAY_SELECT = `SELECT p.*, m.name AS method_name, m.kind AS method_kind, u.display_name AS user_name, vu.display_name AS voided_user, i.number AS invoice_number, i.customer_name AS customer_name
   FROM payments p JOIN payment_methods m ON m.id = p.method_id JOIN users u ON u.id = p.created_by LEFT JOIN users vu ON vu.id = p.voided_by JOIN invoices i ON i.id = p.invoice_id`;
 
-function invoiceDto(inv: InvoiceRow) {
+export function invoiceDto(inv: InvoiceRow) {
   const db = getDb();
   const lines = db.prepare('SELECT * FROM invoice_lines WHERE invoice_id = ? ORDER BY id').all(inv.id) as Record<string, any>[];
   const pays = db.prepare(`${PAY_SELECT} WHERE p.invoice_id = ? ORDER BY p.created_at, p.id`).all(inv.id) as Record<string, any>[];

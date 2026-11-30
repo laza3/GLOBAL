@@ -7,7 +7,7 @@ export interface Settings {
   business: { name: string; tagline: string; address: string; phone: string; email: string; currency: string; businessDayStartHour: number };
   hours: { days: DayHours[] };
   cash: { allowPartialPayment: boolean; requireOpenRegister: boolean; discountRounding: number; defaultFloat: number };
-  orders: { defaultBillingMode: 'session' | 'separate' };
+  orders: { defaultBillingMode: 'session' | 'separate'; blockOutOfStock: boolean };
   loyalty: { enabled: boolean; spendPerPoint: number };
   ticket: { header: string; footer: string; paperWidth: 58 | 80; showLogo: boolean; showStaff: boolean; showPhone: boolean };
   backup: { enabled: boolean; everyHours: number; keep: number; extraDirectory: string };

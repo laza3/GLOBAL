@@ -10,7 +10,7 @@ export interface Me {
   ticket: { header: string; footer: string; paperWidth: 58 | 80; showLogo: boolean; showStaff: boolean; showPhone: boolean };
   cash: { allowPartialPayment: boolean; requireOpenRegister: boolean };
   loyalty: { enabled: boolean; spendPerPoint: number };
-  orders: { defaultBillingMode: 'session' | 'separate' };
+  orders: { defaultBillingMode: 'session' | 'separate'; blockOutOfStock: boolean };
   reservations: { holdMinutes: number; defaultDurationMin: number };
   logoFile: string | null;
   serverTime: number;
