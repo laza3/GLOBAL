@@ -11,6 +11,8 @@ import { stockRouter } from './modules/stock/routes';
 import { ordersRouter } from './modules/orders/routes';
 import { loyaltyRouter } from './modules/loyalty/routes';
 import { reservationsRouter } from './modules/reservations/routes';
+import { tournamentsRouter } from './modules/tournaments/routes';
+import { financeRouter } from './modules/finance/routes';
 
 /**
  * Enregistre les routes des modules métier. Les modules sont ajoutés phase par phase
@@ -32,4 +34,6 @@ export function registerOperationalRoutes(api: Router) {
   api.use('/orders', ordersRouter);
   api.use('/loyalty', loyaltyRouter);
   api.use('/reservations', reservationsRouter);
+  api.use('/tournaments', tournamentsRouter);
+  api.use('/finance', financeRouter);
 }
