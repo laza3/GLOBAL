@@ -52,3 +52,11 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Date d'aujourd'hui AAAA-MM-JJ à Madagascar (décalage fixe UTC+3). */
 export const todayYmd = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+
+/** « AAAA-MM-JJ » + « HH:MM » (heure de Madagascar) → instant en ms. */
+export const localToMs = (date: string, time: string) => Date.parse(`${date}T${time}:00Z`) - TZ_OFFSET_MIN * 60_000;
+/** Instant → { date: 'AAAA-MM-JJ', time: 'HH:MM' } à Madagascar. */
+export const msToLocal = (ms: number) => {
+  const iso = new Date(ms + TZ_OFFSET_MIN * 60_000).toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+};

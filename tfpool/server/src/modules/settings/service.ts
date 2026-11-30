@@ -28,8 +28,6 @@ export const settingsSchemas = {
     defaultFloat: z.number().int().min(0).max(100_000_000),
   }),
   orders: z.object({
-    /** Mode de facturation proposé par défaut pour une commande liée à une table occupée. */
-    defaultBillingMode: z.enum(['session', 'separate']),
     /** Refuser une commande dont un produit suivi en stock est épuisé (désactiver si le stock n'est pas tenu à jour). */
     blockOutOfStock: z.boolean(),
   }),
@@ -81,7 +79,7 @@ export const SETTINGS_DEFAULTS: SettingsSections = {
   },
   hours: { days: Array.from({ length: 7 }, emptyDay) },
   cash: { allowPartialPayment: true, requireOpenRegister: true, discountRounding: 100, defaultFloat: 0 },
-  orders: { defaultBillingMode: 'session', blockOutOfStock: true },
+  orders: { blockOutOfStock: true },
   loyalty: { enabled: false, spendPerPoint: 1000 },
   ticket: { header: '', footer: 'Merci de votre visite !', paperWidth: 80, showLogo: true, showStaff: true, showPhone: true },
   backup: { enabled: true, everyHours: 6, keep: 30, extraDirectory: '' },

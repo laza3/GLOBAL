@@ -13,6 +13,7 @@ import {
   addLine, assertPayable, createInvoice, getInvoice, getOpenRegister, recalcInvoice, registerTotals, remainingDue, requireRegisterIfNeeded, today, type InvoiceRow, type RegisterRow,
 } from './service';
 import { getPromotion, promoApplicableAt } from '../tariffs/routes';
+import { addLedger } from '../loyalty/service';
 
 export const cashRouter = Router(); // /api/cash
 export const invoicesRouter = Router(); // /api/invoices
@@ -231,6 +232,10 @@ invoicesRouter.delete('/:id/lines/:lineId', requirePerm('discounts.apply'), (req
     if (l.kind !== 'discount') throw conflict('Seules les remises peuvent être retirées ici.');
     if (inv.status === 'void') throw conflict('Facture annulée.');
     db.prepare('UPDATE invoice_lines SET voided = 1, void_reason = ? WHERE id = ?').run(reason, lineId);
+    if (l.reward_id && inv.customer_id) {
+      const rw = db.prepare('SELECT points_cost, name FROM loyalty_rewards WHERE id = ?').get(l.reward_id) as { points_cost: number; name: string } | undefined;
+      if (rw) addLedger(inv.customer_id, rw.points_cost, 'adjust', { invoiceId: id, rewardId: l.reward_id, note: `Récompense « ${rw.name} » retirée de ${inv.number} : points restitués`, userId: req.user!.id });
+    }
     recalcInvoice(id);
     logActivity({ user: req.user!, action: 'invoice.discount_removed', entityType: 'invoice', entityId: id, summary: `Remise retirée de ${inv.number} (${reason})`, ip: clientIp(req) });
   });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Banknote, Lock, Percent, Printer, Smartphone, Tag, TriangleAlert, X } from 'lucide-react';
+import { BadgeCheck, Banknote, Gift, Lock, Percent, Printer, Smartphone, Tag, TriangleAlert, X } from 'lucide-react';
 import clsx from 'clsx';
 import { api, ApiError } from '@/api/client';
 import type { InvoiceDto, PaymentDto, PaymentMethod, Promotion, RegisterState } from '@/api/types';
@@ -52,6 +52,7 @@ export function PaymentDialog({ invoiceId, onClose }: { invoiceId: number | null
   const [reference, setReference] = useState('');
   const [done, setDone] = useState<{ payment: PaymentDto; invoice: InvoiceDto } | null>(null);
   const [discountOpen, setDiscountOpen] = useState(false);
+  const [redeemOpen, setRedeemOpen] = useState(false);
   const [needsRegister, setNeedsRegister] = useState(false);
 
   const inv = useQuery({ queryKey: ['invoices', invoiceId], queryFn: () => api.get<{ invoice: InvoiceDto }>(`/invoices/${invoiceId}`), enabled: open });
@@ -155,8 +156,11 @@ export function PaymentDialog({ invoiceId, onClose }: { invoiceId: number | null
               </div>
             </div>
 
-            {invoice.status === 'open' && can('discounts.apply') && (
-              <div><Button size="sm" variant="ghost" onClick={() => setDiscountOpen(true)}><Percent size={15} /> Remise / promotion</Button></div>
+            {invoice.status === 'open' && (can('discounts.apply') || (me?.loyalty.enabled && invoice.customerId && can('loyalty.manage'))) && (
+              <div className="row gap-8 wrap">
+                {can('discounts.apply') && <Button size="sm" variant="ghost" onClick={() => setDiscountOpen(true)}><Percent size={15} /> Remise / promotion</Button>}
+                {me?.loyalty.enabled && invoice.customerId && <Button size="sm" variant="ghost" onClick={() => setRedeemOpen(true)}><Gift size={15} /> Utiliser des points</Button>}
+              </div>
             )}
 
             {invoice.needsReview && <ReviewForm invoice={invoice} />}
@@ -207,6 +211,7 @@ export function PaymentDialog({ invoiceId, onClose }: { invoiceId: number | null
         )}
       </Modal>
       {invoice && <DiscountModal open={discountOpen} onClose={() => setDiscountOpen(false)} invoice={invoice} />}
+      {invoice && redeemOpen && <RedeemModal onClose={() => setRedeemOpen(false)} invoice={invoice} />}
     </>
   );
 }
@@ -271,6 +276,32 @@ function DiscountModal({ open, onClose, invoice }: { open: boolean; onClose: () 
           <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motif (ex. client fidèle, geste commercial)" />
           <Button variant="primary" loading={apply.isPending} disabled={!value || reason.trim().length < 3} onClick={() => apply.mutate({ kind, value, reason })}>Appliquer la remise</Button>
         </div>
+      </div>
+    </Modal>
+  );
+}
+
+function RedeemModal({ onClose, invoice }: { onClose: () => void; invoice: InvoiceDto }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const c = useQuery({ queryKey: ['customers', 'detail', invoice.customerId], queryFn: () => api.get<{ customer: { name: string; loyaltyPoints: number } }>(`/customers/${invoice.customerId}`) });
+  const rw = useQuery({ queryKey: ['loyalty', 'rewards'], queryFn: () => api.get<{ rewards: { id: number; name: string; pointsCost: number; discountKind: 'fixed' | 'percent'; value: number; isActive: boolean }[] }>('/loyalty/rewards') });
+  const pts = c.data?.customer.loyaltyPoints ?? 0;
+  const use = useMutation({
+    mutationFn: (rewardId: number) => api.post('/loyalty/redeem', { customerId: invoice.customerId, rewardId, invoiceId: invoice.id }),
+    onSuccess: () => { toast.success('Récompense appliquée'); void qc.invalidateQueries(); onClose(); },
+    onError: (e) => toast.fail(e, 'Récompense refusée'),
+  });
+  return (
+    <Modal open onClose={onClose} size="narrow" title="Utiliser des points" subtitle={c.data ? `${c.data.customer.name} — ${pts} points disponibles` : undefined}>
+      <div className="col" style={{ gap: 8 }}>
+        {(rw.data?.rewards ?? []).filter((r) => r.isActive).map((r) => (
+          <button key={r.id} className="btn btn-outline btn-block" style={{ justifyContent: 'space-between', height: 'auto', padding: '12px 16px' }} disabled={pts < r.pointsCost || use.isPending} onClick={() => use.mutate(r.id)}>
+            <span style={{ textAlign: 'left' }}><b>{r.name}</b><div className="faint" style={{ fontSize: 12, fontWeight: 500 }}>{r.discountKind === 'percent' ? `${r.value} % de remise` : `${fmtAr(r.value)} de remise`}</div></span>
+            <Badge tone={pts >= r.pointsCost ? 'brand' : undefined}>{r.pointsCost} pts</Badge>
+          </button>
+        ))}
+        {rw.data && !rw.data.rewards.some((r) => r.isActive) && <div className="muted">Aucune récompense définie (Paramètres → Fidélité).</div>}
       </div>
     </Modal>
   );

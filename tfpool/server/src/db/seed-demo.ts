@@ -19,6 +19,7 @@ import { businessDate, addDays } from '@shared/time';
 import { formatDuration } from '@shared/time';
 import { addLine, createInvoice, recalcInvoice, registerTotals } from '../modules/cash/service';
 import { getDefaultPlan, planConfig } from '../modules/tariffs/service';
+import { invalidateSettingsCache } from '../modules/settings/service';
 import { seedDemoCatalog, seedDemoOrders, finalizeDemoStock } from './seed-demo-orders';
 
 export const DEMO_PASSWORD = 'Demo-2026-Tfpool';
@@ -50,6 +51,11 @@ async function main() {
   const role = (k: string) => (db.prepare('SELECT id FROM roles WHERE key = ?').get(k) as { id: number }).id;
   const mkUser = (u: string, name: string, r: string) => Number(db.prepare('INSERT INTO users (username, display_name, role_id, password_hash, created_at, updated_at) VALUES (?,?,?,?,?,?)').run(u, name, role(r), hash, now, now).lastInsertRowid);
   db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('business', ?, ?)").run(JSON.stringify({ name: 'TF POOL — DÉMO', tagline: 'Données fictives' }), now);
+  // Démo : fidélité activée (règle fictive 1 point / 1 000 Ar) pour visualiser les points ; désactivée par défaut en production.
+  db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('loyalty', ?, ?)").run(JSON.stringify({ enabled: true, spendPerPoint: 1000 }), now);
+  invalidateSettingsCache();
+  db.prepare('INSERT INTO loyalty_rewards (name, description, points_cost, discount_kind, value, created_at) VALUES (?,?,?,?,?,?)').run('30 min offertes (démo)', 'Récompense fictive', 40, 'fixed', 5000, now);
+  db.prepare('INSERT INTO loyalty_rewards (name, description, points_cost, discount_kind, value, created_at) VALUES (?,?,?,?,?,?)').run('10 % de remise (démo)', 'Récompense fictive', 25, 'percent', 10, now);
   const admin = mkUser('demo-gerant', 'Gérant (démo)', 'admin');
   const cashier = mkUser('demo-caisse', 'Caissier (démo)', 'cashier');
   const staff = mkUser('demo-employe', 'Employé (démo)', 'employee');
@@ -119,6 +125,18 @@ async function main() {
         .run(dayStart + 23 * 3600_000, cashier, t.expectedCash, t.expectedCash + diff, diff, diff ? 'Écart de rendu monnaie (démo)' : null, regId);
     }
   }
+  // Réservations à venir (démo)
+  const resv = db.prepare('INSERT INTO reservations (table_id, customer_id, customer_name, phone, start_at, end_at, duration_min, players, comment, status, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  const addR = (table: number, who: number, inH: number, mins: number, players: number, status: string, comment: string | null) => {
+    const start = now + inH * 3600_000;
+    const nm = (db.prepare('SELECT name FROM customers WHERE id = ?').get(who) as { name: string }).name;
+    resv.run(table, who, nm, '0340000000', start, start + mins * 60_000, mins, players, comment, status, staff, now, now);
+  };
+  addR(2, customers[0]!, 2, 60, 4, 'confirmed', 'Anniversaire (démo)');
+  addR(4, customers[1]!, 3, 90, 2, 'pending', null);
+  addR(1, customers[2]!, 4, 120, 6, 'confirmed', 'Entraînement (démo)');
+  addR(2, customers[3]!, 21, 60, 2, 'confirmed', null);
+  addR(3, customers[4]!, 22, 60, 4, 'pending', 'Tournoi amical (démo)');
   finalizeDemoStock(db, catalog);
   db.prepare("INSERT INTO activity_log (at, user_id, username, action, summary) VALUES (?,?,?,?,?)").run(now, admin, 'demo-gerant', 'demo.seed', 'Base de DÉMONSTRATION générée (données fictives)');
   db.pragma('wal_checkpoint(TRUNCATE)');

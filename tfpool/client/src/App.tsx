@@ -10,6 +10,10 @@ import SettingsPage from '@/pages/settings/SettingsPage';
 import OrdersPage from '@/pages/orders/OrdersPage';
 import StockPage from '@/pages/stock/StockPage';
 import { PrintHost } from '@/components/Ticket';
+import CustomersPage from '@/pages/customers/CustomersPage';
+import ReservationsPage from '@/pages/reservations/ReservationsPage';
+import EmployeesPage from '@/pages/employees/EmployeesPage';
+import JournalPage from '@/pages/journal/JournalPage';
 import { NAV } from '@/layout/nav';
 import { Empty } from '@/components/ui';
 import { Lock } from 'lucide-react';
@@ -35,6 +39,10 @@ export default function App() {
           <Route path="caisse" element={<Guard perms={['cash.view', 'payments.create', 'cash.register']}><CashPage /></Guard>} />
           <Route path="commandes" element={<Guard perms={['orders.view']}><OrdersPage /></Guard>} />
           <Route path="stock" element={<Guard perms={['products.view', 'stock.view']}><StockPage /></Guard>} />
+          <Route path="clients" element={<Guard perms={['customers.view']}><CustomersPage /></Guard>} />
+          <Route path="reservations" element={<Guard perms={['reservations.view']}><ReservationsPage /></Guard>} />
+          <Route path="employes" element={<Guard perms={['users.view']}><EmployeesPage /></Guard>} />
+          <Route path="journal" element={<Guard perms={['activity.view']}><JournalPage /></Guard>} />
           <Route path="parametres" element={<Guard perms={['settings.view', 'settings.manage', 'tariffs.view', 'tables.manage']}><SettingsPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

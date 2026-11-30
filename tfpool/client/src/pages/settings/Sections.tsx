@@ -287,3 +287,96 @@ function PreviewTicket({ d }: { d: TicketData }) {
 }
 
 void fmtAr;
+
+/* ───────────── Fidélité ───────────── */
+interface Reward { id: number; name: string; description: string | null; pointsCost: number; discountKind: 'fixed' | 'percent'; value: number; isActive: boolean }
+
+export function LoyaltySection() {
+  const { can } = useAuth();
+  const s = useSettings();
+  const save = useSaveSection('loyalty', 'Programme de fidélité enregistré');
+  const [l, setL] = useState<Settings['loyalty'] | null>(null);
+  const [edit, setEdit] = useState<Reward | 'new' | null>(null);
+  const rewards = useQuery({ queryKey: ['loyalty', 'rewards'], queryFn: () => api.get<{ rewards: Reward[] }>('/loyalty/rewards') });
+  useEffect(() => { if (s.data) setL(s.data.settings.loyalty); }, [s.data]);
+  if (!l) return <Skeleton h={240} r={20} />;
+  return (
+    <div className="col" style={{ gap: 16 }}>
+      <SectionCard title="Programme de fidélité" subtitle="Les points sont gagnés quand une facture rattachée à un client est entièrement payée, et retirés si un paiement est annulé ou remboursé.">
+        <div className="col" style={{ gap: 16 }}>
+          <Switch checked={l.enabled} onChange={(v) => setL({ ...l, enabled: v })} disabled={!can('settings.manage')} label={<span><b>Activer la fidélité</b><div className="faint" style={{ fontSize: 12.5 }}>Désactivée par défaut : aucune règle n’est inventée, choisissez la vôtre.</div></span>} />
+          <Field label="1 point gagné par tranche de" hint="Ex. 1 000 Ar : une facture soldée de 8 000 Ar rapporte 8 points."><NumberInput value={l.spendPerPoint} onChange={(v) => setL({ ...l, spendPerPoint: Math.max(1, v ?? 1) })} suffix="Ar" min={1} disabled={!can('settings.manage')} /></Field>
+          {can('settings.manage') && <div><Button variant="primary" loading={save.isPending} onClick={() => save.mutate(l)}>Enregistrer</Button></div>}
+        </div>
+      </SectionCard>
+      <SectionCard title="Récompenses" subtitle="Avantages que les clients peuvent obtenir en échange de points (appliqués comme remise à l’encaissement)." actions={can('loyalty.manage') && <Button size="sm" variant="primary" onClick={() => setEdit('new')}><Plus size={15} /> Récompense</Button>}>
+        {!rewards.data?.rewards.length ? <div className="muted">Aucune récompense définie.</div> : rewards.data.rewards.map((r) => (
+          <div key={r.id} className="tx-row" style={{ opacity: r.isActive ? 1 : 0.5 }}>
+            <div className="grow"><b>{r.name}</b><div className="faint" style={{ fontSize: 12 }}>{r.pointsCost} points → remise de {r.discountKind === 'percent' ? `${r.value} %` : fmtAr(r.value)}{r.description ? ` · ${r.description}` : ''}</div></div>
+            {can('loyalty.manage') && <Button size="sm" variant="ghost" onClick={() => setEdit(r)}>Modifier</Button>}
+          </div>
+        ))}
+      </SectionCard>
+      {edit && <RewardModal r={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}
+
+function RewardModal({ r, onClose }: { r: Reward | null; onClose: () => void }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [f, setF] = useState({ name: r?.name ?? '', description: r?.description ?? '', pointsCost: r?.pointsCost ?? (null as number | null), discountKind: r?.discountKind ?? ('fixed' as 'fixed' | 'percent'), value: r?.value ?? (null as number | null), isActive: r?.isActive ?? true });
+  const save = useMutation({
+    mutationFn: () => {
+      const body = { name: f.name.trim(), description: f.description.trim() || null, pointsCost: f.pointsCost, discountKind: f.discountKind, value: f.value, isActive: f.isActive };
+      return r ? api.put(`/loyalty/rewards/${r.id}`, body) : api.post('/loyalty/rewards', body);
+    },
+    onSuccess: () => { toast.success('Récompense enregistrée'); void qc.invalidateQueries({ queryKey: ['loyalty'] }); onClose(); },
+    onError: (e) => toast.fail(e),
+  });
+  return (
+    <Modal open onClose={onClose} size="narrow" title={r ? 'Modifier la récompense' : 'Nouvelle récompense'} footer={<><Button variant="ghost" onClick={onClose}>Annuler</Button><Button variant="primary" loading={save.isPending} disabled={!f.name.trim() || !f.pointsCost || !f.value} onClick={() => save.mutate()}>Enregistrer</Button></>}>
+      <div className="col" style={{ gap: 12 }}>
+        <Field label="Nom"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="ex. 30 minutes offertes" autoFocus /></Field>
+        <div className="form-grid">
+          <Field label="Coût en points"><NumberInput value={f.pointsCost} onChange={(v) => setF({ ...f, pointsCost: v })} min={1} /></Field>
+          <Field label="Type de remise"><Select value={f.discountKind} onChange={(e) => setF({ ...f, discountKind: e.target.value as 'fixed' | 'percent' })}><option value="fixed">Montant fixe</option><option value="percent">Pourcentage</option></Select></Field>
+          <Field label="Valeur de la remise"><NumberInput value={f.value} onChange={(v) => setF({ ...f, value: v })} suffix={f.discountKind === 'percent' ? '%' : 'Ar'} max={f.discountKind === 'percent' ? 100 : undefined} /></Field>
+        </div>
+        <Field label="Description"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        {r && <Switch checked={f.isActive} onChange={(v) => setF({ ...f, isActive: v })} label="Récompense active" />}
+      </div>
+    </Modal>
+  );
+}
+
+/* ───────────── Commandes & réservations ───────────── */
+export function OperationsSection() {
+  const { can } = useAuth();
+  const s = useSettings();
+  const saveO = useSaveSection('orders');
+  const saveR = useSaveSection('reservations');
+  const [o, setO] = useState<Settings['orders'] | null>(null);
+  const [r, setR] = useState<Settings['reservations'] | null>(null);
+  useEffect(() => { if (s.data) { setO(s.data.settings.orders); setR(s.data.settings.reservations); } }, [s.data]);
+  if (!o || !r) return <Skeleton h={240} r={20} />;
+  const ed = can('settings.manage');
+  return (
+    <div className="col" style={{ gap: 16 }}>
+      <SectionCard title="Commandes et stock">
+        <div className="col" style={{ gap: 16 }}>
+          <Switch checked={o.blockOutOfStock} onChange={(v) => setO({ ...o, blockOutOfStock: v })} disabled={!ed} label={<span><b>Refuser la vente d’un produit épuisé</b><div className="faint" style={{ fontSize: 12.5 }}>Désactivez si votre stock n’est pas encore tenu à jour : la vente passe et le solde peut devenir négatif (visible dans les alertes).</div></span>} />
+          <div className="faint" style={{ fontSize: 13 }}>Le stock est décrémenté à la création de la commande et restitué à l’identique en cas d’annulation.</div>
+          {ed && <div><Button variant="primary" loading={saveO.isPending} onClick={() => saveO.mutate(o)}>Enregistrer</Button></div>}
+        </div>
+      </SectionCard>
+      <SectionCard title="Réservations">
+        <div className="form-grid">
+          <Field label="Table affichée « Réservée » avant l’heure" hint="La table se bloque pour les clients de passage X minutes avant le début."><NumberInput value={r.holdMinutes} onChange={(v) => setR({ ...r, holdMinutes: v ?? 0 })} suffix="min" max={240} disabled={!ed} /></Field>
+          <Field label="Durée proposée par défaut"><NumberInput value={r.defaultDurationMin} onChange={(v) => setR({ ...r, defaultDurationMin: Math.max(15, v ?? 15) })} suffix="min" min={15} max={720} disabled={!ed} /></Field>
+        </div>
+        {ed && <div style={{ marginTop: 16 }}><Button variant="primary" loading={saveR.isPending} onClick={() => saveR.mutate(r)}>Enregistrer</Button></div>}
+      </SectionCard>
+    </div>
+  );
+}
