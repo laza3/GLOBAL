@@ -43,9 +43,9 @@ export function relTime(ms: number, now = Date.now()): string {
 export const initials = (name: string) =>
   name
     .split(/\s+/)
+    .map((w) => /\p{L}/u.exec(w)?.[0]?.toUpperCase() ?? '')
     .filter(Boolean)
     .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
     .join('') || '?';
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

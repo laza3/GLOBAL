@@ -77,6 +77,18 @@ CREATE TABLE billiard_tables (
 );
 CREATE UNIQUE INDEX ux_tables_active_name ON billiard_tables(name COLLATE NOCASE) WHERE is_active = 1;
 
+-- ───────────── Tables clients (salon / lounge) : lieu de service des commandes ─────────────
+CREATE TABLE lounge_tables (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  seats INTEGER NOT NULL DEFAULT 4,
+  position INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  notes TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX ux_lounge_tables_active_name ON lounge_tables(name COLLATE NOCASE) WHERE is_active = 1;
+
 -- ───────────── Clients ─────────────
 CREATE TABLE customers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -154,6 +166,7 @@ CREATE TABLE invoices (
   kind TEXT NOT NULL CHECK (kind IN ('session','order','tournament','manual')),
   session_id INTEGER UNIQUE REFERENCES sessions(id),   -- ⇒ une seule facture par session (anti-doublon)
   table_id INTEGER REFERENCES billiard_tables(id),
+  lounge_table_id INTEGER REFERENCES lounge_tables(id),   -- « addition » d'une table client
   customer_id INTEGER REFERENCES customers(id),
   customer_name TEXT,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','paid','void')),
@@ -172,6 +185,7 @@ CREATE TABLE invoices (
 );
 CREATE INDEX idx_invoices_status ON invoices(status);
 CREATE INDEX idx_invoices_customer ON invoices(customer_id);
+CREATE INDEX idx_invoices_lounge ON invoices(lounge_table_id, status);
 CREATE INDEX idx_invoices_issued ON invoices(issued_at DESC);
 
 CREATE TABLE invoice_lines (

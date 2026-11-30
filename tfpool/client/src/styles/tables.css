@@ -1,0 +1,75 @@
+/* ═══════════ Salle : cartes de tables ═══════════ */
+.tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+
+.tcard {
+  --s: var(--ok);
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 26px; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.25s var(--ease); animation: fade-up 0.45s var(--ease) both;
+}
+.tcard::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--s); opacity: 0.9; }
+.tcard.available { --s: var(--ok); }
+.tcard.occupied { --s: var(--brand); border-color: var(--brand-line); box-shadow: 0 0 0 1px var(--brand-soft), 0 22px 44px -26px var(--brand-glow), inset 0 1px 0 var(--glass-highlight); }
+.tcard.paused { --s: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.tcard.reserved { --s: var(--info); }
+.tcard.maintenance { --s: var(--text-3); background-image: repeating-linear-gradient(135deg, transparent 0 14px, var(--glass-highlight) 14px 15px); }
+
+.tc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tc-name { font-size: 20px; font-weight: 780; letter-spacing: -0.025em; display: flex; align-items: center; gap: 10px; }
+.tc-name .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--s) 16%, transparent); color: var(--s); }
+.tc-state { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; font-weight: 650; background: color-mix(in srgb, var(--s) 15%, transparent); color: var(--s); }
+:root[data-theme='light'] .tc-state { color: color-mix(in srgb, var(--s) 80%, #000); }
+.tc-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tcard.occupied .tc-state i { animation: pulse-ring 2s infinite; }
+
+/* Tapis : zone du chronomètre */
+.tc-felt {
+  position: relative; border-radius: 20px; padding: 16px 18px; min-height: 124px; display: flex; flex-direction: column; justify-content: center; gap: 4px; overflow: hidden;
+  background: radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--s) 13%, var(--surface-2)), var(--surface-2) 70%);
+  border: 1px solid var(--line);
+}
+.tc-felt::after { content: ''; position: absolute; inset: 8px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--s) 22%, transparent); pointer-events: none; }
+.tc-timer { font-size: 44px; font-weight: 790; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.tcard.paused .tc-timer { animation: blink 1.4s ease-in-out infinite; color: var(--warn); }
+.tc-amount { font-size: 22px; font-weight: 750; color: var(--brand-text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.tcard.paused .tc-amount { color: var(--text-2); }
+.tc-hint { font-size: 12.5px; color: var(--text-3); }
+.tc-free { font-size: 26px; font-weight: 780; letter-spacing: -0.02em; color: var(--ok); }
+
+.tc-meta { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text-2); }
+.tc-meta .m { display: flex; align-items: center; gap: 8px; }
+.tc-meta svg { color: var(--text-3); flex: none; }
+.tc-actions { display: flex; gap: 10px; margin-top: auto; }
+.tc-actions .btn { flex: 1; min-width: 0; padding-left: 12px; padding-right: 12px; }
+.tc-actions .btn-icon { flex: 0 0 48px; padding: 0; }
+.tc-actions .btn-primary { flex: 1.4; }
+
+.summary-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.s-pill { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.s-pill b { color: var(--text); font-size: 15px; }
+.s-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+
+.end-recap { display: grid; gap: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+.end-recap .big { font-size: 34px; font-weight: 790; letter-spacing: -0.03em; color: var(--brand-text); font-variant-numeric: tabular-nums; }
+
+.stepper { display: inline-flex; align-items: center; gap: 4px; background: var(--input-bg); border: 1px solid var(--line-strong); border-radius: 14px; padding: 4px; }
+.stepper b { min-width: 36px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+
+.timeline { display: flex; flex-direction: column; }
+.tl-item { display: flex; gap: 12px; padding: 8px 0; position: relative; }
+.tl-item::before { content: ''; position: absolute; left: 4px; top: 26px; bottom: -8px; width: 1px; background: var(--line-strong); }
+.tl-item:last-child::before { display: none; }
+.tl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); margin-top: 7px; flex: none; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.filters .input, .filters .select { width: auto; min-width: 150px; height: 40px; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px 0; font-size: 13px; color: var(--text-3); }
+
+@media (max-width: 720px) {
+  .tables-grid { grid-template-columns: 1fr; gap: 14px; }
+  .tc-timer { font-size: 40px; }
+  .tcard { padding: 16px; border-radius: 24px; }
+  .data.responsive thead { display: none; }
+  .data.responsive tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .data.responsive td { border: 0; padding: 0; }
+}

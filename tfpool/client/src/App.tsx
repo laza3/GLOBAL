@@ -4,6 +4,10 @@ import { RealtimeProvider } from '@/lib/realtime';
 import { Shell } from '@/layout/Shell';
 import { ChangePasswordPage, FullScreenLoader, LoginPage, SetupPage, usePublicInfo } from '@/pages/Auth';
 import Dashboard from '@/pages/Dashboard';
+import TablesPage from '@/pages/tables/TablesPage';
+import CashPage from '@/pages/Cash';
+import SettingsPage from '@/pages/settings/SettingsPage';
+import { PrintHost } from '@/components/Ticket';
 import { NAV } from '@/layout/nav';
 import { Empty } from '@/components/ui';
 import { Lock } from 'lucide-react';
@@ -21,9 +25,13 @@ export default function App() {
 
   return (
     <RealtimeProvider>
+      <PrintHost />
       <Routes>
         <Route element={<Shell />}>
           <Route index element={<Guard perms={['dashboard.view']}><Dashboard /></Guard>} />
+          <Route path="tables" element={<Guard perms={['tables.view']}><TablesPage /></Guard>} />
+          <Route path="caisse" element={<Guard perms={['cash.view', 'payments.create', 'cash.register']}><CashPage /></Guard>} />
+          <Route path="parametres" element={<Guard perms={['settings.view', 'settings.manage', 'tariffs.view', 'tables.manage']}><SettingsPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

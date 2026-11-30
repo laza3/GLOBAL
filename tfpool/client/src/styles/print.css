@@ -1,0 +1,21 @@
+/* Ticket de paiement : invisible à l'écran, seule chose imprimée (58 / 80 mm). */
+#print-root { display: none; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  html, body { background: #fff !important; }
+  body::before { display: none !important; }
+  #print-root, #print-root * { visibility: visible !important; }
+  #print-root { display: block !important; position: absolute; left: 0; top: 0; color: #000; background: #fff; font-family: 'Inter Variable', Arial, sans-serif; font-size: 11px; line-height: 1.35; padding: 3mm 2mm 6mm; }
+  #print-root.w80 { width: 76mm; }
+  #print-root.w58 { width: 54mm; font-size: 10px; }
+  #print-root .t-logo { display: block; width: 26mm; height: 26mm; margin: 0 auto 2mm; border-radius: 3mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-root .t-name { text-align: center; font-weight: 800; font-size: 15px; letter-spacing: 0.06em; }
+  #print-root .t-center { text-align: center; }
+  #print-root .t-pre { white-space: pre-line; }
+  #print-root hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+  #print-root .t-row { display: flex; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+  #print-root .t-line { margin-bottom: 1.2mm; }
+  #print-root .t-total { font-weight: 800; font-size: 13px; }
+  @page { margin: 0; }
+}

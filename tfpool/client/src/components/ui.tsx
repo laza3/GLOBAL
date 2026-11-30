@@ -225,3 +225,16 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer'
     </Modal>
   );
 }
+
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode; count?: number }[] }) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map((t) => (
+        <button key={t.value} role="tab" aria-selected={value === t.value} className={clsx('tab', value === t.value && 'active')} onClick={() => onChange(t.value)}>
+          {t.label}
+          {t.count ? <span className="badge" style={{ marginLeft: 8, height: 20, padding: '0 7px' }}>{t.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}

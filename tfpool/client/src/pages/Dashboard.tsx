@@ -58,7 +58,7 @@ export default function Dashboard() {
       <div className="page-head">
         <div>
           <h1>Bonjour, {first}</h1>
-          <p>
+          <p className="keep">
             {cap(fmtDateLong(Date.now()))} · Voici l’activité de TF POOL en temps réel.
           </p>
         </div>

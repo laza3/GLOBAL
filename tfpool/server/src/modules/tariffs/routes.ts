@@ -8,6 +8,7 @@ import { requirePerm } from '../../auth/middleware';
 import { emitChange } from '../../lib/realtime';
 import { validatePricingConfig } from '@shared/pricing';
 import { getPlan, listPlans, planConfig, type Plan } from './service';
+import { localMinutesOfDay, localWeekday, parseHHMM } from '@shared/time';
 import type { AuthUser } from '../../auth/sessions';
 
 export const tariffsRouter = Router();
@@ -150,6 +151,21 @@ const rowToPromo = (r: Record<string, any>) => ({
 });
 export type Promo = ReturnType<typeof rowToPromo>;
 
+/** Une promotion est utilisable à cet instant si elle est active et que sa période / ses jours / sa plage horaire correspondent. */
+export function promoApplicableAt(p: Promo, at = Date.now()): boolean {
+  if (!p.isActive) return false;
+  if (p.validFrom && at < p.validFrom) return false;
+  if (p.validUntil && at > p.validUntil) return false;
+  if (p.appliesDays && !p.appliesDays.includes(localWeekday(at))) return false;
+  const from = parseHHMM(p.appliesFrom);
+  const to = parseHHMM(p.appliesTo);
+  if (from != null && to != null) {
+    const m = localMinutesOfDay(at);
+    if (!(from <= to ? m >= from && m < to : m >= from || m < to)) return false;
+  }
+  return true;
+}
+
 export const listPromotions = () => (getDb().prepare('SELECT * FROM promotions ORDER BY is_active DESC, id DESC').all() as Record<string, any>[]).map(rowToPromo);
 export function getPromotion(id: number): Promo {
   const r = getDb().prepare('SELECT * FROM promotions WHERE id = ?').get(id) as Record<string, any> | undefined;
@@ -158,7 +174,7 @@ export function getPromotion(id: number): Promo {
 }
 
 tariffsRouter.get('/promotions', requirePerm('tariffs.view', 'discounts.apply'), (_req, res) => {
-  res.json({ promotions: listPromotions() });
+  res.json({ promotions: listPromotions().map((p) => ({ ...p, applicableNow: promoApplicableAt(p) })) });
 });
 
 tariffsRouter.post('/promotions', requirePerm('tariffs.manage'), (req, res) => {

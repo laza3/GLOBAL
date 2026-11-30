@@ -12,7 +12,7 @@ import { dayCutoffHour, getAllSettings, getSetting } from '../settings/service';
 import {
   addLine, assertPayable, createInvoice, getInvoice, getOpenRegister, recalcInvoice, registerTotals, remainingDue, requireRegisterIfNeeded, today, type InvoiceRow, type RegisterRow,
 } from './service';
-import { getPromotion } from '../tariffs/routes';
+import { getPromotion, promoApplicableAt } from '../tariffs/routes';
 
 export const cashRouter = Router(); // /api/cash
 export const invoicesRouter = Router(); // /api/invoices
@@ -191,6 +191,7 @@ invoicesRouter.post('/:id/discount', requirePerm('discounts.apply'), (req, res) 
     if (b.promotionId) {
       const p = getPromotion(b.promotionId);
       if (!p.isActive) throw conflict('Cette promotion est désactivée.');
+      if (!promoApplicableAt(p)) throw conflict('Cette promotion n’est pas applicable à cette date / à cette heure.');
       kind = p.discountKind; value = p.value; scope = p.scope; label = `Remise — ${p.name}`; promoId = p.id;
       if (inv.subtotal < p.minAmount) throw conflict(`Montant minimum de ${money(p.minAmount)} non atteint.`);
     } else {

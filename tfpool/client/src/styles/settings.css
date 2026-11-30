@@ -1,0 +1,14 @@
+/* Aperçu du ticket à l'écran (le style d'impression est dans print.css) */
+.ticket-preview { display: grid; place-items: center; padding: 8px 0; }
+.ticket-preview .paper { background: #fff; color: #000; border-radius: 6px; box-shadow: var(--shadow-md); padding: 10px 8px 18px; font-size: 12px; line-height: 1.4; max-width: 100%; }
+.ticket-preview.w80 .paper { width: 300px; }
+.ticket-preview.w58 .paper { width: 214px; font-size: 11px; }
+.ticket-preview .ticket { width: 100%; font-family: 'Inter Variable', Arial, sans-serif; }
+.ticket-preview .t-logo { display: block; width: 90px; height: 90px; margin: 0 auto 8px; border-radius: 10px; }
+.ticket-preview .t-name { text-align: center; font-weight: 800; font-size: 17px; letter-spacing: 0.06em; }
+.ticket-preview .t-center { text-align: center; }
+.ticket-preview .t-pre { white-space: pre-line; }
+.ticket-preview hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+.ticket-preview .t-row { display: flex; justify-content: space-between; gap: 6px; }
+.ticket-preview .t-line { margin-bottom: 4px; }
+.ticket-preview .t-total { font-weight: 800; font-size: 14px; }

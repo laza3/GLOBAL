@@ -73,12 +73,14 @@ CREATE TABLE orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   number TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','preparing','ready','served','cancelled')),
-  table_id INTEGER REFERENCES billiard_tables(id),
+  table_id INTEGER REFERENCES billiard_tables(id),          -- table de billard où la commande est servie
+  lounge_table_id INTEGER REFERENCES lounge_tables(id),     -- table client (salon) où la commande est servie
   session_id INTEGER REFERENCES sessions(id),
   customer_id INTEGER REFERENCES customers(id),
   customer_name TEXT,
   invoice_id INTEGER REFERENCES invoices(id),
-  billing_mode TEXT NOT NULL DEFAULT 'separate' CHECK (billing_mode IN ('session','separate')),
+  -- session : ajoutée à la facture de la session de billard ; tab : addition de la table client ; separate : facture à part
+  billing_mode TEXT NOT NULL DEFAULT 'separate' CHECK (billing_mode IN ('session','tab','separate')),
   note TEXT,
   total INTEGER NOT NULL DEFAULT 0,
   created_by INTEGER REFERENCES users(id),
@@ -91,6 +93,7 @@ CREATE TABLE orders (
 );
 CREATE INDEX idx_orders_status ON orders(status, created_at DESC);
 CREATE INDEX idx_orders_session ON orders(session_id);
+CREATE INDEX idx_orders_lounge ON orders(lounge_table_id, status);
 CREATE INDEX idx_orders_customer ON orders(customer_id);
 
 CREATE TABLE order_items (

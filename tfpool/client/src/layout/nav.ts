@@ -17,8 +17,8 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, perms: ['dashboard.view'], group: 'Exploitation', ready: true, mobile: 1 },
-  { to: '/tables', label: 'Tables', icon: PoolTableIcon, perms: ['tables.view'], group: 'Exploitation', ready: false, mobile: 2 },
-  { to: '/caisse', label: 'Caisse', icon: Wallet, perms: ['cash.view', 'payments.create', 'cash.register'], group: 'Exploitation', ready: false, mobile: 3 },
+  { to: '/tables', label: 'Tables', icon: PoolTableIcon, perms: ['tables.view'], group: 'Exploitation', ready: true, mobile: 2 },
+  { to: '/caisse', label: 'Caisse', icon: Wallet, perms: ['cash.view', 'payments.create', 'cash.register'], group: 'Exploitation', ready: true, mobile: 3 },
   { to: '/commandes', label: 'Commandes', icon: ConciergeBell, perms: ['orders.view'], group: 'Exploitation', ready: false, mobile: 4 },
   { to: '/reservations', label: 'Réservations', icon: CalendarClock, perms: ['reservations.view'], group: 'Exploitation', ready: false },
   { to: '/stock', label: 'Stock & produits', icon: Package, perms: ['products.view', 'stock.view'], group: 'Gestion', ready: false },
@@ -27,5 +27,5 @@ export const NAV: NavItem[] = [
   { to: '/finances', label: 'Finances', icon: ChartNoAxesCombined, perms: ['finance.view'], group: 'Gestion', ready: false },
   { to: '/employes', label: 'Employés', icon: UserCog, perms: ['users.view'], group: 'Administration', ready: false },
   { to: '/journal', label: "Journal d'activité", icon: Activity, perms: ['activity.view'], group: 'Administration', ready: false },
-  { to: '/parametres', label: 'Paramètres', icon: Settings, perms: ['settings.view', 'settings.manage', 'tariffs.view'], group: 'Administration', ready: false },
+  { to: '/parametres', label: 'Paramètres', icon: Settings, perms: ['settings.view', 'settings.manage', 'tariffs.view'], group: 'Administration', ready: true },
 ];

@@ -12,6 +12,7 @@ export interface InvoiceRow {
   kind: 'session' | 'order' | 'tournament' | 'manual';
   session_id: number | null;
   table_id: number | null;
+  lounge_table_id: number | null;
   customer_id: number | null;
   customer_name: string | null;
   status: 'open' | 'paid' | 'void';
@@ -46,14 +47,14 @@ export function getInvoice(id: number): InvoiceRow {
   return inv;
 }
 
-export function createInvoice(a: { kind: InvoiceRow['kind']; sessionId?: number | null; tableId?: number | null; customerId?: number | null; customerName?: string | null; userId: number | null; note?: string | null }): number {
+export function createInvoice(a: { kind: InvoiceRow['kind']; sessionId?: number | null; tableId?: number | null; loungeTableId?: number | null; customerId?: number | null; customerName?: string | null; userId: number | null; note?: string | null }): number {
   const now = Date.now();
   const r = getDb()
     .prepare(
-      `INSERT INTO invoices (number, kind, session_id, table_id, customer_id, customer_name, status, issued_at, created_by, note)
-       VALUES (?,?,?,?,?,?, 'open', ?,?,?)`,
+      `INSERT INTO invoices (number, kind, session_id, table_id, lounge_table_id, customer_id, customer_name, status, issued_at, created_by, note)
+       VALUES (?,?,?,?,?,?,?, 'open', ?,?,?)`,
     )
-    .run(nextInvoiceNumber(now), a.kind, a.sessionId ?? null, a.tableId ?? null, a.customerId ?? null, a.customerName ?? null, now, a.userId, a.note ?? null);
+    .run(nextInvoiceNumber(now), a.kind, a.sessionId ?? null, a.tableId ?? null, a.loungeTableId ?? null, a.customerId ?? null, a.customerName ?? null, now, a.userId, a.note ?? null);
   return Number(r.lastInsertRowid);
 }
 

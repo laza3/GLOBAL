@@ -6,6 +6,7 @@ import { addDays, monthStart, weekStart } from '@shared/time';
 import { currentPeriods, eachDate, todayBusinessDate, type Range } from '../../lib/period';
 import { computeTables } from '../tables/status';
 import { realtimeStats } from '../../lib/realtime';
+import { loungeSummary } from '../lounge/service';
 
 export const dashboardRouter = Router();
 
@@ -71,6 +72,7 @@ dashboardRouter.get('/', requirePerm('dashboard.view'), (req, res) => {
       maintenance: count('maintenance'),
     },
     tablesList: tables.map((t) => ({ id: t.id, name: t.name, status: t.status, paused: pausedTables.has(t.id) })),
+    loungeTables: loungeSummary(),
     sessionsActive,
     upcomingReservations: upcoming,
     pendingOrders,

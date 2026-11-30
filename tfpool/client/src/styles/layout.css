@@ -108,6 +108,7 @@
   .content { padding: 16px 12px calc(96px + var(--safe-bottom)); }
   .bottom-nav { display: flex; }
   .page-head h1 { font-size: 24px; }
+  .page-head p:not(.keep) { display: none; }
   .auth-wrap { grid-template-columns: 1fr; border-radius: 28px; }
   .auth-hero { min-height: 0; padding: 26px 20px 22px; gap: 16px; }
   .auth-logo { width: 150px; border-radius: 24px; }

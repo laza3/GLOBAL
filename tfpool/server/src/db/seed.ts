@@ -46,7 +46,14 @@ export function seedDefaults(db: DB) {
     const tableCount = (db.prepare('SELECT COUNT(*) AS n FROM billiard_tables').get() as { n: number }).n;
     if (tableCount === 0) {
       const ins = db.prepare('INSERT INTO billiard_tables (name, position, created_at) VALUES (?,?,?)');
-      for (let i = 1; i <= 5; i++) ins.run(`Table ${i}`, i, now);
+      for (let i = 1; i <= 5; i++) ins.run(`Billard ${i}`, i, now);
+    }
+
+    // 12 tables clients (salon) : lieu de service des commandes, avec addition ouverte par table
+    const loungeCount = (db.prepare('SELECT COUNT(*) AS n FROM lounge_tables').get() as { n: number }).n;
+    if (loungeCount === 0) {
+      const ins = db.prepare('INSERT INTO lounge_tables (name, seats, position, created_at) VALUES (?,?,?,?)');
+      for (let i = 1; i <= 12; i++) ins.run(`Table ${i}`, 4, i, now);
     }
 
     // Catégories de produits / dépenses (listes de départ, modifiables)

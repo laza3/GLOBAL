@@ -117,10 +117,13 @@ describe('Phase 1 — authentification, rôles, permissions, journal', () => {
     assert.equal(act.body.items[0].detail.address.to, 'Antananarivo');
   });
 
-  it('la base contient la configuration initiale attendue : 5 tables, tarifs 30 min / 1 h, moyens de paiement', () => {
+  it('la base contient la configuration initiale attendue : 5 billards, 12 tables clients, tarifs 30 min / 1 h, moyens de paiement', () => {
     const db = getDb();
     const tables = db.prepare('SELECT name FROM billiard_tables ORDER BY position').all() as { name: string }[];
-    assert.deepEqual(tables.map((t) => t.name), ['Table 1', 'Table 2', 'Table 3', 'Table 4', 'Table 5']);
+    assert.deepEqual(tables.map((t) => t.name), ['Billard 1', 'Billard 2', 'Billard 3', 'Billard 4', 'Billard 5']);
+    const lounge = db.prepare('SELECT name FROM lounge_tables ORDER BY position').all() as { name: string }[];
+    assert.equal(lounge.length, 12); // 12 tables clients (salon) pour les commandes
+    assert.deepEqual([lounge[0]!.name, lounge[11]!.name], ['Table 1', 'Table 12']);
     const plan = db.prepare('SELECT tiers, extra_step_price FROM tariff_plans WHERE is_default = 1').get() as { tiers: string; extra_step_price: number | null };
     assert.deepEqual(JSON.parse(plan.tiers), [{ upTo: 30, price: 5000 }, { upTo: 60, price: 8000 }]);
     assert.equal(plan.extra_step_price, null); // aucun tarif au-delà d'1 h inventé
