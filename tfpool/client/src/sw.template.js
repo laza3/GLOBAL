@@ -1,4 +1,4 @@
-/* TF POOL — service worker (généré au build : __PRECACHE__ et __BUILD_ID__ sont remplacés).
+/* TF POOL — service worker (généré au build par client/vite.config.ts : la liste des fichiers et l'identifiant de version sont injectés).
  *
  * Rôle RÉEL et limité :
  *  - mettre l'application (interface) en cache pour qu'elle s'ouvre même sans réseau après un premier chargement ;

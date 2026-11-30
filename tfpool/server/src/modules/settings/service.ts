@@ -49,7 +49,7 @@ export const settingsSchemas = {
     everyHours: z.number().min(1).max(168),
     keep: z.number().int().min(3).max(365),
     /** Dossier de destination supplémentaire (disque externe, dossier synchronisé…). Vide = dossier par défaut seul. */
-    extraDirectory: z.string().trim().max(300),
+    extraDirectory: z.string().trim().max(300).refine((v) => v === '' || /^(\/|[A-Za-z]:[\\/]|\\\\)/.test(v), 'Indiquez un chemin absolu (ex. D:\\Sauvegardes ou /mnt/disque) ou laissez vide.'),
   }),
   reservations: z.object({
     /** La table est affichée « Réservée » N minutes avant le début d'une réservation. */

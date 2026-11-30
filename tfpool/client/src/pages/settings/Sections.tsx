@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageUp, Plus, RotateCcw, Wrench } from 'lucide-react';
+import { Database, HardDriveDownload, ImageUp, Plus, RotateCcw, Wrench } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '@/api/client';
 import type { PaymentMethod, Plan } from '@/api/types';
@@ -376,6 +376,60 @@ export function OperationsSection() {
           <Field label="Durée proposée par défaut"><NumberInput value={r.defaultDurationMin} onChange={(v) => setR({ ...r, defaultDurationMin: Math.max(15, v ?? 15) })} suffix="min" min={15} max={720} disabled={!ed} /></Field>
         </div>
         {ed && <div style={{ marginTop: 16 }}><Button variant="primary" loading={saveR.isPending} onClick={() => saveR.mutate(r)}>Enregistrer</Button></div>}
+      </SectionCard>
+    </div>
+  );
+}
+
+/* ───────────── Sauvegardes ───────────── */
+interface BackupInfo { status: { at: number; ok: boolean; file: string | null; message: string; extraOk: boolean | null } | null; settings: Settings['backup']; directory: string; dbFile: string; files: { name: string; size: number; at: number }[]; totalSize: number }
+
+export function BackupSection() {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['backup', 'info'], queryFn: () => api.get<BackupInfo>('/backups'), refetchInterval: 60_000 });
+  const save = useSaveSection('backup', 'Paramètres de sauvegarde enregistrés');
+  const [b, setB] = useState<Settings['backup'] | null>(null);
+  useEffect(() => { if (q.data) setB(q.data.settings); }, [q.data]);
+  const run = useMutation({
+    mutationFn: () => api.post<{ status: { ok: boolean; message: string } }>('/backups/run'),
+    onSuccess: (r) => { r.status.ok ? toast.success('Sauvegarde réussie', r.status.message) : toast.error('Sauvegarde incomplète', r.status.message); void qc.invalidateQueries({ queryKey: ['backup'] }); },
+    onError: (e) => toast.fail(e, 'Sauvegarde impossible'),
+  });
+  if (!q.data || !b) return <Skeleton h={300} r={20} />;
+  const st = q.data.status;
+  const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} Mo`;
+  return (
+    <div className="col" style={{ gap: 16 }}>
+      <Notice tone={st ? (st.ok ? 'ok' : 'bad') : 'warn'} icon={<Database size={18} />}>
+        {st ? <><b>{st.ok ? 'Dernière sauvegarde réussie' : 'Dernière sauvegarde en ÉCHEC'}</b> — {new Date(st.at + 3 * 3600_000).toISOString().slice(0, 16).replace('T', ' ')} · {st.message}</> : <><b>Aucune sauvegarde pour l’instant.</b> La première sera créée automatiquement peu après le démarrage du serveur.</>}
+      </Notice>
+      <SectionCard title="Sauvegarde automatique" subtitle="Copie cohérente à chaud de la base (sans interrompre le travail), vérifiée à chaque fois, avec rotation des anciennes copies. Une copie de sécurité est aussi faite à l’arrêt du serveur."
+        actions={<Button variant="primary" size="sm" loading={run.isPending} onClick={() => run.mutate()}><HardDriveDownload size={15} /> Sauvegarder maintenant</Button>}>
+        <div className="col" style={{ gap: 16 }}>
+          <Switch checked={b.enabled} onChange={(v) => setB({ ...b, enabled: v })} label={<b>Sauvegardes automatiques activées</b>} />
+          <div className="form-grid">
+            <Field label="Fréquence : toutes les"><NumberInput value={b.everyHours} onChange={(v) => setB({ ...b, everyHours: Math.min(168, Math.max(1, v ?? 6)) })} suffix="heures" min={1} max={168} /></Field>
+            <Field label="Copies conservées" hint="Les plus anciennes sont supprimées (jamais moins de 3)."><NumberInput value={b.keep} onChange={(v) => setB({ ...b, keep: Math.min(365, Math.max(3, v ?? 30)) })} min={3} max={365} /></Field>
+            <Field label="Copie supplémentaire (recommandé)" hint="Dossier absolu sur un AUTRE disque, une clé USB ou un dossier synchronisé (ex. D:\Sauvegardes TF POOL). Protège contre la panne du PC." full><Input value={b.extraDirectory} onChange={(e) => setB({ ...b, extraDirectory: e.target.value })} placeholder="D:\Sauvegardes TF POOL" /></Field>
+          </div>
+          <div><Button variant="primary" loading={save.isPending} onClick={() => save.mutate(b)}>Enregistrer</Button></div>
+        </div>
+      </SectionCard>
+      <SectionCard title={`Copies disponibles — ${q.data.files.length}`} subtitle={`${q.data.directory} · ${mb(q.data.totalSize)}`}>
+        {!q.data.files.length ? <div className="muted">Aucune copie.</div> : q.data.files.slice(0, 12).map((f) => (
+          <div key={f.name} className="tx-row">
+            <div className="grow"><b className="ellipsis">{f.name}</b><div className="faint" style={{ fontSize: 12 }}>{new Date(f.at + 3 * 3600_000).toISOString().slice(0, 16).replace('T', ' ')} · {mb(f.size)}</div></div>
+            <a className="btn btn-sm btn-ghost" href={`/api/backups/${f.name}/download`}>Télécharger</a>
+          </div>
+        ))}
+      </SectionCard>
+      <SectionCard title="Restaurer une sauvegarde" subtitle="Volontairement hors de l’interface : une restauration remplace toute la base et ne doit se faire que serveur arrêté.">
+        <ol className="muted" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 14 }}>
+          <li>Arrêtez le serveur TF POOL.</li>
+          <li>Dans le dossier du logiciel, lancez : <code>npm run restore -- {q.data.files[0]?.name ?? 'nom-de-la-sauvegarde.db'}</code> (vérification d’intégrité, rien n’est détruit : l’ancienne base est conservée à côté).</li>
+          <li>Relancez la commande avec <code>--yes</code> pour confirmer, puis redémarrez le serveur.</li>
+        </ol>
       </SectionCard>
     </div>
   );

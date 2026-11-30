@@ -23,7 +23,9 @@ function serviceWorkerPlugin(): Plugin {
         .filter((f) => !['/sw.js', '/brand/logo-original.jpg'].includes(f) && !f.endsWith('.map') && !/inter-(cyrillic|greek|vietnamese)/.test(f));
       const tpl = fs.readFileSync(path.join(here, 'src/sw.template.js'), 'utf8');
       const build = Date.now().toString(36);
-      fs.writeFileSync(path.join(outDir, 'sw.js'), tpl.replace('__PRECACHE__', JSON.stringify(files)).replace('__BUILD_ID__', build));
+      const out = tpl.replace(/__PRECACHE__/g, JSON.stringify(files)).replace(/__BUILD_ID__/g, build);
+      if (/__PRECACHE__|__BUILD_ID__/.test(out)) throw new Error('Service worker : marqueur non remplacé');
+      fs.writeFileSync(path.join(outDir, 'sw.js'), out);
     },
   };
 }

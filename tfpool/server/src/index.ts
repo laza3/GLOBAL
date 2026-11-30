@@ -5,6 +5,7 @@ import { seedDefaults } from './db/seed';
 import { createApp } from './app';
 import { closeAllStreams } from './lib/realtime';
 import { purgeOldSessions } from './auth/sessions';
+import { runBackup, startBackupScheduler } from './modules/backup/service';
 
 ensureDirs();
 const db = openDatabase();
@@ -21,24 +22,31 @@ const server = app.listen(config.port, config.host, () => {
 });
 
 const stopTimers: Array<() => void> = [];
-// Les planificateurs (sauvegardes automatiques…) s'enregistrent ici dans les phases suivantes.
+stopTimers.push(startBackupScheduler());
 const housekeeping = setInterval(() => purgeOldSessions(), 6 * 3_600_000);
 stopTimers.push(() => clearInterval(housekeeping));
 
 let stopping = false;
-function shutdown(signal: string) {
+async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
   console.log(`\n[${signal}] arrêt propre…`);
   stopTimers.forEach((f) => f());
   closeAllStreams();
+  setTimeout(() => process.exit(1), 15_000).unref();
+  // Sauvegarde de sécurité à l'arrêt (bornée dans le temps), puis fermeture propre de la base.
+  try {
+    await Promise.race([runBackup('shutdown'), new Promise((r) => setTimeout(r, 8000))]);
+  } catch {
+    /* on arrête quand même */
+  }
   server.close(() => {
     closeDb();
     console.log('Base fermée. Au revoir.');
     process.exit(0);
   });
-  setTimeout(() => process.exit(1), 8000).unref();
+  server.closeAllConnections?.();
 }
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('unhandledRejection', (e) => console.error('[unhandledRejection]', e));

@@ -13,9 +13,14 @@ import { AuthProvider } from './auth/AuthContext';
 import { ToastProvider } from './components/toast';
 import { ApiError } from './api/client';
 
+// IMPORTANT (fiabilité) : par défaut TanStack Query met les ACTIONS en pause hors ligne puis les exécute au retour du réseau.
+// Ici c'est interdit : une action refusée hors ligne doit échouer tout de suite avec un message clair, jamais s'exécuter plus tard
+// à l'insu de l'employé (ex. démarrer une session, encaisser). Les paiements restent de toute façon protégés par leur clé d'idempotence.
 const queryClient = new QueryClient({
   defaultOptions: {
+    mutations: { networkMode: 'always', retry: false },
     queries: {
+      networkMode: 'always',
       staleTime: 10_000,
       refetchOnWindowFocus: true,
       retry: (n, e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 2,

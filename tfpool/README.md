@@ -1,0 +1,79 @@
+# TF POOL — logiciel de gestion
+
+Logiciel de gestion de la salle de billard **TF POOL** (Madagascar) : tables et sessions chronométrées, caisse, commandes
+(12 tables clients), stock, clients et fidélité, réservations, tournois, finances et rapports, employés et permissions.
+Application web installable (PWA), pensée pour le PC de la salle, les tablettes et le téléphone du gérant.
+
+> Ce logiciel est **exclusivement** destiné à TF POOL (pas un SaaS multi-établissements).
+> Architecture et règles métier : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · Coupures réseau : [`docs/OFFLINE.md`](docs/OFFLINE.md)
+
+## Installation sur le PC principal de la salle
+
+Prérequis : **Node.js 20 ou plus récent** ([nodejs.org](https://nodejs.org), version LTS).
+
+```bash
+cd tfpool
+npm install
+npm run build
+npm start
+```
+
+Ouvrez ensuite **http://localhost:3000** sur ce PC. Au **premier lancement**, un assistant crée le compte du gérant
+(aucun mot de passe par défaut n'existe). Les données sont dans `data/` (base `tfpool.db`, sauvegardes, logo).
+
+* **Autres postes de la salle** (tablettes, PC) : `http://<adresse-IP-du-PC>:3000` (autorisez le port 3000 dans le pare-feu Windows,
+  et réservez une IP fixe au PC dans votre box).
+* **Démarrage automatique** (Windows) : planificateur de tâches → « au démarrage de l'ordinateur » → `npm start` dans le dossier
+  `tfpool`, ou un gestionnaire de processus comme [PM2](https://pm2.keymetrics.io) (`pm2 start dist/server.js --name tfpool`).
+
+### Consultation à distance par le gérant (téléphone)
+Exposez le serveur par un **tunnel HTTPS** (aucun port ouvert sur la box) : [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+ou [Tailscale](https://tailscale.com). Lancez le serveur avec `TFPOOL_TRUST_PROXY=1` quand un proxy/tunnel est devant.
+Le gérant ouvre l'adresse HTTPS sur son téléphone, se connecte avec **son compte** (mêmes permissions que sur place) et peut
+« Ajouter à l'écran d'accueil » (PWA). **Ne partagez jamais l'adresse sans HTTPS.**
+
+## Variables d'environnement (facultatives)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | Adresse d'écoute |
+| `TFPOOL_DATA_DIR` | `./data` | Dossier des données |
+| `TFPOOL_DB` | `<data>/tfpool.db` | Fichier de base de données |
+| `TFPOOL_BACKUP_DIR` | `<data>/backups` | Dossier des sauvegardes |
+| `TFPOOL_TRUST_PROXY` | `0` | `1` derrière un tunnel / proxy HTTPS |
+| `TFPOOL_SESSION_IDLE_HOURS` | `12` | Déconnexion automatique après inactivité |
+
+## Sauvegardes (automatiques) et restauration
+* Sauvegarde **à chaud** toutes les 6 h (réglable), **vérifiée** (contrôle d'intégrité), avec rotation, plus une copie à l'arrêt du serveur.
+* **Configurez la copie supplémentaire** (autre disque, clé USB, dossier synchronisé) : *Paramètres → Sauvegardes*.
+* Sauvegarde manuelle : bouton dans l'interface, ou `npm run backup`.
+* Restauration (serveur **arrêté**) : `npm run restore -- <fichier.db>` (vérifie), puis relancer avec `--yes`. L'ancienne base est conservée.
+
+## Données de démonstration (jamais dans la base réelle)
+```bash
+npm run seed:demo                       # crée data/demo/tfpool-demo.db (clients « [DÉMO] », comptes demo-*)
+TFPOOL_DB=data/demo/tfpool-demo.db npm start
+```
+Comptes : `demo-gerant` / `demo-caisse` / `demo-employe` — mot de passe `Demo-2026-Tfpool`. Le nom de l'établissement affiche « — DÉMO ».
+
+## Développement et tests
+```bash
+npm run dev          # serveur (3000) + interface (5173, rechargement à chaud)
+npm test             # 58 tests d'intégration (base en mémoire)
+npm run typecheck    # serveur + client
+node e2e/offline.cjs # test navigateur du mode hors ligne (voir e2e/)
+```
+
+## Ce qui a été vérifié
+* **Tests d'intégration** : authentification et verrouillage, permissions côté serveur, double session impossible (contrôle + index unique),
+  facture unique par session, tarifs non rétroactifs, anti double paiement (idempotence, 3 envois simultanés), annulations/remboursements
+  tracés, écarts de caisse, stock exact (restitution à l'identique), additions de tables, fidélité auto-corrigée, réservations sans chevauchement,
+  tableaux de tournoi de 2 à 33 joueurs, séparation CA / encaissements / bénéfice, exports Excel et PDF, sauvegardes vérifiées, temps réel, en-têtes de sécurité.
+* **Navigateur réel** : rendu bureau et mobile, thèmes sombre/clair, service worker, comportement hors ligne.
+
+## Décisions à valider par le gérant
+Voir le tableau de [`docs/ARCHITECTURE.md` §9](docs/ARCHITECTURE.md). Les plus importantes :
+1. **Tarif au-delà d'1 h** : non communiqué, donc **non déduit**. Tant qu'aucune règle « minutes supplémentaires » n'est définie
+   (*Paramètres → Tarifs*), une session de plus d'1 h est facturée provisoirement 8 000 Ar et **doit être validée par un responsable** avant encaissement.
+2. **Fidélité** désactivée par défaut (à vous de fixer la règle : 1 point par X Ar, récompenses).
+3. **Horaires d'ouverture** non renseignés ; **début de journée comptable** à minuit (utile de le décaler si la salle ferme après minuit).

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Tabs } from '@/components/ui';
 import { TariffsSection } from './Tariffs';
-import { BusinessSection, CashSection, LoyaltySection, OperationsSection, TablesSection, TicketSection } from './Sections';
+import { BusinessSection, CashSection, BackupSection, LoyaltySection, OperationsSection, TablesSection, TicketSection } from './Sections';
 import '@/styles/settings.css';
 
-type Section = 'etablissement' | 'tarifs' | 'tables' | 'caisse' | 'exploitation' | 'fidelite' | 'tickets';
+type Section = 'etablissement' | 'tarifs' | 'tables' | 'caisse' | 'exploitation' | 'fidelite' | 'tickets' | 'sauvegardes';
 
 export default function SettingsPage() {
   const { can } = useAuth();
@@ -17,6 +17,7 @@ export default function SettingsPage() {
     can('settings.view', 'settings.manage') && { value: 'exploitation' as Section, label: 'Commandes & réservations' },
     can('settings.view', 'settings.manage', 'loyalty.manage') && { value: 'fidelite' as Section, label: 'Fidélité' },
     can('settings.view', 'settings.manage') && { value: 'tickets' as Section, label: 'Tickets' },
+    can('backup.manage') && { value: 'sauvegardes' as Section, label: 'Sauvegardes' },
   ].filter(Boolean) as { value: Section; label: string }[];
   const [tab, setTab] = useState<Section>(sections[0]?.value ?? 'etablissement');
   return (
@@ -35,6 +36,7 @@ export default function SettingsPage() {
       {tab === 'exploitation' && <OperationsSection />}
       {tab === 'fidelite' && <LoyaltySection />}
       {tab === 'tickets' && <TicketSection />}
+      {tab === 'sauvegardes' && <BackupSection />}
     </div>
   );
 }

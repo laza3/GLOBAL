@@ -125,6 +125,13 @@ async function main() {
         .run(dayStart + 23 * 3600_000, cashier, t.expectedCash, t.expectedCash + diff, diff, diff ? 'Écart de rendu monnaie (démo)' : null, regId);
     }
   }
+  // Dépenses (démo) : montants fictifs
+  const cat = (n: string) => (db.prepare('SELECT id FROM expense_categories WHERE name = ?').get(n) as { id: number }).id;
+  const exp = db.prepare('INSERT INTO expenses (category_id, label, amount, expense_date, note, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)');
+  const mStart = businessDate(now, 0).slice(0, 8) + '01';
+  const prev = addDays(mStart, -3);
+  for (const [c, label, amt, d] of [['Loyer', 'Loyer (démo)', 600000, mStart], ['Salaires', 'Salaires (démo)', 450000, mStart], ['Électricité', 'Facture électricité (démo)', 135000, prev], ['Eau', 'Facture eau (démo)', 28000, prev], ['Entretien', 'Entretien tapis (démo)', 60000, addDays(businessDate(now, 0), -6)]] as [string, string, number, string][])
+    exp.run(cat(c), label, amt, d, 'DÉMO — donnée fictive', admin, now, now);
   // Réservations à venir (démo)
   const resv = db.prepare('INSERT INTO reservations (table_id, customer_id, customer_name, phone, start_at, end_at, duration_min, players, comment, status, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const addR = (table: number, who: number, inH: number, mins: number, players: number, status: string, comment: string | null) => {

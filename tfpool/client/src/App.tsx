@@ -1,22 +1,26 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { RealtimeProvider } from '@/lib/realtime';
 import { Shell } from '@/layout/Shell';
 import { ChangePasswordPage, FullScreenLoader, LoginPage, SetupPage, usePublicInfo } from '@/pages/Auth';
-import Dashboard from '@/pages/Dashboard';
-import TablesPage from '@/pages/tables/TablesPage';
-import CashPage from '@/pages/Cash';
-import SettingsPage from '@/pages/settings/SettingsPage';
-import OrdersPage from '@/pages/orders/OrdersPage';
-import StockPage from '@/pages/stock/StockPage';
 import { PrintHost } from '@/components/Ticket';
-import CustomersPage from '@/pages/customers/CustomersPage';
-import ReservationsPage from '@/pages/reservations/ReservationsPage';
-import EmployeesPage from '@/pages/employees/EmployeesPage';
-import JournalPage from '@/pages/journal/JournalPage';
 import { NAV } from '@/layout/nav';
 import { Empty } from '@/components/ui';
 import { Lock } from 'lucide-react';
+
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const TablesPage = lazy(() => import('@/pages/tables/TablesPage'));
+const CashPage = lazy(() => import('@/pages/Cash'));
+const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
+const OrdersPage = lazy(() => import('@/pages/orders/OrdersPage'));
+const StockPage = lazy(() => import('@/pages/stock/StockPage'));
+const CustomersPage = lazy(() => import('@/pages/customers/CustomersPage'));
+const ReservationsPage = lazy(() => import('@/pages/reservations/ReservationsPage'));
+const EmployeesPage = lazy(() => import('@/pages/employees/EmployeesPage'));
+const JournalPage = lazy(() => import('@/pages/journal/JournalPage'));
+const TournamentsPage = lazy(() => import('@/pages/tournaments/TournamentsPage'));
+const FinancePage = lazy(() => import('@/pages/finance/FinancePage'));
 
 export default function App() {
   const { me, loading } = useAuth();
@@ -43,6 +47,8 @@ export default function App() {
           <Route path="reservations" element={<Guard perms={['reservations.view']}><ReservationsPage /></Guard>} />
           <Route path="employes" element={<Guard perms={['users.view']}><EmployeesPage /></Guard>} />
           <Route path="journal" element={<Guard perms={['activity.view']}><JournalPage /></Guard>} />
+          <Route path="tournois" element={<Guard perms={['tournaments.view']}><TournamentsPage /></Guard>} />
+          <Route path="finances" element={<Guard perms={['finance.view']}><FinancePage /></Guard>} />
           <Route path="parametres" element={<Guard perms={['settings.view', 'settings.manage', 'tariffs.view', 'tables.manage']}><SettingsPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
@@ -54,6 +60,6 @@ export default function App() {
 function Guard({ perms, children }: { perms: Parameters<ReturnType<typeof useAuth>['can']>; children: React.ReactNode }) {
   const { can } = useAuth();
   if (!can(...perms)) return <Empty icon={<Lock size={26} />} title="Accès non autorisé">Votre rôle ne permet pas d’accéder à cette rubrique. Contactez le gérant si nécessaire.</Empty>;
-  return <>{children}</>;
+  return <Suspense fallback={<div className="skeleton" style={{ height: 240, borderRadius: 20 }} />}>{children}</Suspense>;
 }
 void NAV;

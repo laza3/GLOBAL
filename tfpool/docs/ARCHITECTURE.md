@@ -1,7 +1,7 @@
 # TF POOL — Architecture technique
 
 Logiciel de gestion **exclusivement** dédié à la salle de billard TF POOL (Madagascar).
-Devise : Ariary (Ar, entiers, pas de décimales) · Fuseau : Africa/Antananarivo (UTC+3, pas d'heure d'été) · 5 tables au départ (configurable).
+Devise : Ariary (Ar, entiers, pas de décimales) · Fuseau : Africa/Antananarivo (UTC+3, pas d'heure d'été) · **5 tables de billard** (« Billard 1–5 ») et **12 tables clients** (« Table 1–12 », lieu de service des commandes), toutes configurables.
 
 ## 1. Principe de déploiement (décision structurante)
 
@@ -20,8 +20,9 @@ Devise : Ariary (Ar, entiers, pas de décimales) · Fuseau : Africa/Antananarivo
   les données ne dépendent pas d'un cloud.
 * Le gérant consulte le même serveur à distance via un tunnel HTTPS. Quand Internet revient, son téléphone se
   resynchronise (rien à fusionner : il n'y a qu'**une seule base**, côté salle).
-* Si le **réseau local** coupe, le client PWA ne perd rien silencieusement : bandeau « hors ligne », écritures
-  mises en file locale (avec clé d'idempotence) puis rejouées — voir §8 pour ce qui est réellement implémenté.
+* Si le **réseau local** coupe pour un poste, le client PWA ne perd rien silencieusement : bandeau « hors ligne », écritures
+  **refusées immédiatement** (jamais exécutées plus tard à l'insu de l'employé), reprise automatique au retour du réseau.
+  Il n'y a volontairement **pas** de file d'écritures hors ligne — voir `docs/OFFLINE.md` pour ce qui est réellement implémenté et testé.
 * Alternative possible (à valider) : héberger le serveur sur un VPS. Le code est identique ; seule la stratégie hors-ligne change.
 
 ## 2. Stack
@@ -111,7 +112,7 @@ ouvre un assistant de création du compte gérant.
 * Sauvegarde automatique planifiée (API `backup()` de SQLite, cohérente à chaud) + à l'arrêt ; rétention configurable ;
   dossier de destination configurable (ex. disque externe / dossier synchronisé) ; vérification `integrity_check`.
 * Restauration : commande `npm run restore -- <fichier>` (serveur arrêté, la base courante est conservée à côté).
-* Hors ligne côté client : voir `docs/OFFLINE.md` (écrit en phase 6, avec ce qui a été réellement testé).
+* Hors ligne côté client : voir `docs/OFFLINE.md` (comportement vérifié en navigateur réel : `e2e/offline.cjs`).
 
 ## 9. Décisions à valider par le gérant
 
@@ -119,9 +120,14 @@ ouvre un assistant de création du compte gérant.
 |---|---|---|
 | 1 | Tarif **au-delà de 1 h non communiqué** : la grille s'arrête à 60 min ; au-delà, la session est signalée « tarif à valider » et le montant doit être confirmé/saisi à la clôture. | Paramètres → Tarifs (« minutes supplémentaires ») |
 | 2 | Début de la journée comptable : **00:00** (utile si la salle ferme après minuit). | Paramètres → Établissement |
-| 3 | Le stock est décrémenté **à la création de la commande**. | Paramètres → Commandes |
+| 3 | Le stock est décrémenté **à la création de la commande** (restitué à l'identique si annulée). Refus des produits épuisés, désactivable. | Paramètres → Commandes & réservations |
 | 4 | Le prix d'achat d'un produit = **dernier prix d'achat** saisi à l'entrée de stock. | — |
 | 5 | Arrondi des montants de remise : **100 Ar**. | Paramètres → Caisse |
 | 6 | Paiement partiel **autorisé**. | Paramètres → Caisse |
 | 7 | Caissier/Employé **sans** droit d'annuler/rembourser par défaut (le gérant peut le faire à distance). | Paramètres → Rôles |
 | 8 | Hébergement : serveur sur le PC de la salle + tunnel pour le gérant. | — |
+| 9 | **Fidélité désactivée** par défaut (aucune règle inventée) ; points = ⌊total / X Ar⌋ à la facture soldée. | Paramètres → Fidélité |
+| 10 | Commande d'une table client : **addition cumulée** par table ; commande sur un billard : ajoutée à la **facture de la session** (ou encaissée séparément). | Prise de commande |
+| 11 | Inscription à un tournoi (frais) : **facture de tournoi** à encaisser en caisse ; revenus classés « Autres ». | Tournois |
+| 12 | Bénéfice estimé = CA − coût des marchandises − dépenses d'exploitation ; trésorerie = encaissements − dépenses − achats de stock. | Finances (définitions affichées) |
+| 13 | Employé : pas d'inscription de joueurs aux tournois ni de catalogue par défaut (permissions configurables). | Employés → Rôles |
