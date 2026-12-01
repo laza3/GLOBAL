@@ -7,7 +7,10 @@ import { clientIp } from '../../auth/sessions';
 import { hasPerm, requirePerm } from '../../auth/middleware';
 import { emitChange } from '../../lib/realtime';
 import { formatAr } from '@shared/money';
-import { applyStock, getProduct, round3, type MovementType } from './service';
+import { addDays, businessDayStart } from '@shared/time';
+import ExcelJS from 'exceljs';
+import { dayCutoffHour } from '../settings/service';
+import { applyStock, getProduct, roundQty, type MovementType } from './service';
 
 export const stockRouter = Router(); // /api/stock
 
@@ -75,7 +78,7 @@ stockRouter.post('/movements', requirePerm('stock.manage'), (req, res) => {
       if (b.unitCost == null) throw badRequest("Indiquez le prix d'achat unitaire.");
       delta = b.qty;
     } else if (b.type === 'adjustment') {
-      delta = round3(b.qty - p.stock_qty);
+      delta = roundQty(b.qty - p.stock_qty);
       if (delta === 0) throw badRequest('Le stock compté est identique au stock théorique.');
       if (!b.note || b.note.trim().length < 3) throw badRequest('Un motif est obligatoire pour un ajustement d’inventaire.');
     } else {
@@ -88,7 +91,7 @@ stockRouter.post('/movements', requirePerm('stock.manage'), (req, res) => {
     if (b.type === 'purchase' && b.unitCost != null && b.unitCost !== p.purchase_price) getDb().prepare('UPDATE products SET purchase_price = ?, updated_at = ? WHERE id = ?').run(b.unitCost, Date.now(), p.id);
     logActivity({
       user: req.user!, action: `stock.${b.type}`, entityType: 'product', entityId: p.id,
-      summary: `${TYPE_LABEL[b.type]} — ${p.name} : ${delta > 0 ? '+' : ''}${round3(delta)} ${p.unit} (stock ${balance})${b.type === 'purchase' ? ` à ${formatAr(b.unitCost!)}` : ''}${b.note ? ` — ${b.note}` : ''}`,
+      summary: `${TYPE_LABEL[b.type]} — ${p.name} : ${delta > 0 ? '+' : ''}${roundQty(delta)} ${p.unit} (stock ${balance})${b.type === 'purchase' ? ` à ${formatAr(b.unitCost!)}` : ''}${b.note ? ` — ${b.note}` : ''}`,
       detail: { delta, balance, unitCost: b.unitCost ?? null }, ip: clientIp(req),
     });
     return { balance, delta };
@@ -155,6 +158,145 @@ stockRouter.get('/verify', requirePerm('stock.manage'), (_req, res) => {
   const rows = getDb()
     .prepare(`SELECT p.id, p.name, p.stock_qty, COALESCE((SELECT SUM(qty) FROM stock_movements m WHERE m.product_id = p.id),0) AS s FROM products p WHERE p.track_stock = 1`)
     .all() as { id: number; name: string; stock_qty: number; s: number }[];
-  const bad = rows.filter((r) => Math.abs(r.stock_qty - r.s) > 0.0005);
-  res.json({ ok: bad.length === 0, checked: rows.length, mismatches: bad.map((b) => ({ id: b.id, name: b.name, stored: b.stock_qty, fromMovements: round3(b.s) })) });
+  const bad = rows.filter((r) => Math.abs(r.stock_qty - r.s) > 0.00005);
+  res.json({ ok: bad.length === 0, checked: rows.length, mismatches: bad.map((b) => ({ id: b.id, name: b.name, stored: b.stock_qty, fromMovements: roundQty(b.s) })) });
+});
+
+
+// ═══════════════ Achat en une saisie (plusieurs ingrédients / produits) ═══════════════
+const purchaseSchema = z.object({
+  supplierId: z.number().int().positive().nullable().optional(),
+  note: zOpt(300),
+  lines: z.array(z.object({
+    productId: z.number().int().positive(),
+    qty: z.number().positive().max(1_000_000),
+    unitCost: z.number().int().min(0).max(1_000_000_000),
+  })).min(1, 'Ajoutez au moins une ligne.').max(100),
+});
+
+/** Un achat complet (comme la feuille « Achats » de l'Excel) : toutes les lignes sont enregistrées ensemble, ou aucune. */
+stockRouter.post('/purchases', requirePerm('stock.manage'), (req, res) => {
+  const b = body(req, purchaseSchema);
+  const out = tx(() => {
+    const db = getDb();
+    if (b.supplierId && !db.prepare('SELECT 1 FROM suppliers WHERE id = ?').get(b.supplierId)) throw badRequest('Fournisseur inconnu.');
+    let total = 0;
+    for (const l of b.lines) {
+      const p = getProduct(l.productId);
+      if (!p.track_stock) throw badRequest(`« ${p.name} » n'est pas suivi en stock.`);
+      applyStock({ productId: p.id, delta: l.qty, type: 'purchase', unitCost: l.unitCost, supplierId: b.supplierId ?? p.supplier_id, note: b.note ?? null, userId: req.user!.id });
+      // « Dernier prix d'achat » : alimente le coût des recettes.
+      if (l.unitCost !== p.purchase_price) db.prepare('UPDATE products SET purchase_price = ?, updated_at = ? WHERE id = ?').run(l.unitCost, Date.now(), p.id);
+      total += Math.round(l.qty * l.unitCost);
+    }
+    const sup = b.supplierId ? (db.prepare('SELECT name FROM suppliers WHERE id = ?').get(b.supplierId) as { name: string }).name : null;
+    logActivity({ user: req.user!, action: 'stock.purchase_batch', entityType: 'stock', entityId: null, summary: `Achat enregistré : ${b.lines.length} ligne(s), ${formatAr(total)}${sup ? ` chez ${sup}` : ''}`, detail: { lines: b.lines.length, total }, ip: clientIp(req) });
+    return { lines: b.lines.length, total };
+  });
+  emitChange('stock', 'catalog', 'activity', 'finance');
+  res.status(201).json(out);
+});
+
+// ═══════════════ Inventaire (on compte, le logiciel corrige) ═══════════════
+const inventorySchema = z.object({
+  note: zOpt(200),
+  counts: z.array(z.object({ productId: z.number().int().positive(), counted: z.number().min(0).max(1_000_000) })).min(1, 'Aucune quantité saisie.').max(500),
+});
+
+stockRouter.post('/inventory', requirePerm('stock.manage'), (req, res) => {
+  const b = body(req, inventorySchema);
+  const out = tx(() => {
+    let adjusted = 0;
+    let unchanged = 0;
+    const label = (b.note && b.note.trim()) || 'Inventaire';
+    for (const c of b.counts) {
+      const p = getProduct(c.productId);
+      if (!p.track_stock) throw badRequest(`« ${p.name} » n'est pas suivi en stock.`);
+      const delta = roundQty(c.counted - p.stock_qty);
+      if (delta === 0) { unchanged++; continue; }
+      applyStock({ productId: p.id, delta, type: 'adjustment', unitCost: p.purchase_price, note: label, userId: req.user!.id });
+      adjusted++;
+    }
+    logActivity({ user: req.user!, action: 'stock.inventory', entityType: 'stock', entityId: null, summary: `Inventaire : ${adjusted} produit(s) corrigé(s), ${unchanged} inchangé(s) — ${label}`, detail: { adjusted, unchanged }, ip: clientIp(req) });
+    return { adjusted, unchanged };
+  });
+  emitChange('stock', 'catalog', 'activity');
+  res.status(201).json(out);
+});
+
+// ═══════════════ Bilan : ce qui entre, ce qui sort ═══════════════
+const reportQuery = z.object({ from: zDate, to: zDate });
+
+function buildReport(from: string, to: string, withCost: boolean) {
+  const db = getDb();
+  const cut = dayCutoffHour();
+  const rows = db
+    .prepare(
+      `SELECT p.id, p.name, p.unit, p.kind, p.stock_qty,
+         COALESCE((SELECT SUM(qty) FROM stock_movements m0 WHERE m0.product_id = p.id AND m0.business_date < @from), 0) AS opening,
+         COALESCE(SUM(CASE WHEN m.type IN ('initial','purchase') THEN m.qty END), 0) AS entries,
+         COALESCE(SUM(CASE WHEN m.type IN ('sale','sale_cancel') THEN m.qty END), 0) AS sales_net,
+         COALESCE(SUM(CASE WHEN m.type IN ('loss','damage','expired') THEN m.qty END), 0) AS losses,
+         COALESCE(SUM(CASE WHEN m.type = 'return' THEN m.qty END), 0) AS returns,
+         COALESCE(SUM(CASE WHEN m.type = 'adjustment' THEN m.qty END), 0) AS adjustments,
+         COALESCE(SUM(CASE WHEN m.type = 'purchase' THEN m.qty * COALESCE(m.unit_cost, 0) END), 0) AS purchase_value,
+         COALESCE(SUM(CASE WHEN m.type IN ('sale','sale_cancel') THEN -m.qty * COALESCE(m.unit_cost, 0) END), 0) AS consumed_value
+       FROM products p LEFT JOIN stock_movements m ON m.product_id = p.id AND m.business_date BETWEEN @from AND @to
+       WHERE p.track_stock = 1 GROUP BY p.id ORDER BY p.kind DESC, p.name COLLATE NOCASE`,
+    )
+    .all({ from, to }) as Record<string, any>[];
+  const items = rows
+    .map((r) => {
+      const closing = roundQty(r.opening + r.entries + r.sales_net + r.losses + r.returns + r.adjustments);
+      return {
+        id: r.id as number, name: r.name as string, unit: r.unit as string, kind: r.kind as 'item' | 'ingredient',
+        opening: roundQty(r.opening), entries: roundQty(r.entries), consumed: roundQty(-r.sales_net), losses: roundQty(-r.losses), returns: roundQty(-r.returns), adjustments: roundQty(r.adjustments),
+        closing, stockNow: r.stock_qty as number,
+        purchaseValue: withCost ? Math.round(r.purchase_value) : null, consumedValue: withCost ? Math.round(r.consumed_value) : null,
+      };
+    })
+    .filter((r) => r.opening !== 0 || r.entries !== 0 || r.consumed !== 0 || r.losses !== 0 || r.returns !== 0 || r.adjustments !== 0 || r.stockNow !== 0);
+  const start = businessDayStart(from, cut);
+  const end = businessDayStart(addDays(to, 1), cut);
+  const dishes = db
+    .prepare(
+      `SELECT oi.product_id AS id, oi.name, SUM(oi.qty) AS qty, SUM(oi.line_total) AS revenue, SUM(oi.unit_cost * oi.qty) AS cost
+       FROM order_items oi JOIN orders o ON o.id = oi.order_id
+       WHERE oi.voided = 0 AND o.status <> 'cancelled' AND o.created_at >= ? AND o.created_at < ? GROUP BY oi.product_id, oi.name ORDER BY revenue DESC`,
+    )
+    .all(start, end) as { id: number; name: string; qty: number; revenue: number; cost: number }[];
+  return {
+    from, to, items,
+    dishes: dishes.map((d) => ({ id: d.id, name: d.name, qty: d.qty, revenue: d.revenue, cost: withCost ? Math.round(d.cost) : null, margin: withCost ? Math.round(d.revenue - d.cost) : null })),
+    totals: withCost ? { purchases: items.reduce((a, r) => a + (r.purchaseValue ?? 0), 0), consumed: items.reduce((a, r) => a + (r.consumedValue ?? 0), 0) } : null,
+  };
+}
+
+stockRouter.get('/report', requirePerm('stock.view', 'stock.manage'), (req, res) => {
+  const q = query(req, reportQuery);
+  if (q.from > q.to) throw badRequest('La date de début est après la date de fin.');
+  res.json(buildReport(q.from, q.to, hasPerm(req, 'stock.manage') || hasPerm(req, 'finance.view')));
+});
+
+stockRouter.get('/report/export', requirePerm('stock.manage', 'reports.export'), async (req, res) => {
+  const q = query(req, reportQuery);
+  if (q.from > q.to) throw badRequest('La date de début est après la date de fin.');
+  const r = buildReport(q.from, q.to, true);
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'TF POOL';
+  wb.created = new Date();
+  const head = (ws: ExcelJS.Worksheet) => { ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFBE64F' } }; ws.views = [{ state: 'frozen', ySplit: 1 }]; };
+  const w1 = wb.addWorksheet('Stock');
+  w1.columns = [{ header: 'Produit', width: 30 }, { header: 'Type', width: 12 }, { header: 'Unité', width: 10 }, { header: 'Stock début', width: 14 }, { header: 'Entrées (achats)', width: 16 }, { header: 'Consommé (ventes)', width: 18 }, { header: 'Pertes', width: 10 }, { header: 'Retours fournisseur', width: 18 }, { header: 'Ajustements', width: 13 }, { header: 'Stock fin', width: 12 }, { header: 'Valeur achats (Ar)', width: 18 }, { header: 'Valeur consommée (Ar)', width: 22 }];
+  head(w1);
+  for (const i of r.items) w1.addRow([i.name, i.kind === 'ingredient' ? 'Ingrédient' : 'Produit', i.unit, i.opening, i.entries, i.consumed, i.losses, i.returns, i.adjustments, i.closing, i.purchaseValue, i.consumedValue]);
+  const w2 = wb.addWorksheet('Plats vendus');
+  w2.columns = [{ header: 'Plat / produit', width: 32 }, { header: 'Quantité vendue', width: 16 }, { header: 'Chiffre d\'affaires (Ar)', width: 22 }, { header: 'Coût des ingrédients (Ar)', width: 24 }, { header: 'Marge (Ar)', width: 14 }];
+  head(w2);
+  for (const d of r.dishes) w2.addRow([d.name, d.qty, d.revenue, d.cost, d.margin]);
+  logActivity({ user: req.user!, action: 'report.export', entityType: 'report', entityId: `stock-${q.from}_${q.to}`, summary: `Bilan des stocks exporté (${q.from} → ${q.to})`, ip: clientIp(req) });
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="tfpool-stock-${q.from}_${q.to}.xlsx"`);
+  await wb.xlsx.write(res);
+  res.end();
 });

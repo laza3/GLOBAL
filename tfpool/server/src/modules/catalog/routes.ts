@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { getDb, tx } from '../../db/connection';
 import { badRequest, conflict, notFound } from '../../lib/errors';
 import { body, intParam, query, z, zAmount, zOpt, zReq } from '../../lib/validate';
@@ -7,7 +7,8 @@ import { clientIp } from '../../auth/sessions';
 import { hasPerm, requirePerm } from '../../auth/middleware';
 import { emitChange } from '../../lib/realtime';
 import { formatAr } from '@shared/money';
-import { applyStock, getComponents, getProduct, round3, unitCost, type ProductRow } from '../stock/service';
+import { applyStock, getComponents, getProduct, roundQty, unitCost, type ProductRow } from '../stock/service';
+import { applyPlan, existingNames, norm, parseWorkbook } from './import';
 
 export const catalogRouter = Router(); // /api/catalog
 
@@ -70,7 +71,8 @@ export function productDto(p: ProductRow & { category_name?: string | null; cate
     isLow: !!p.track_stock && p.low_stock_threshold > 0 && p.stock_qty <= p.low_stock_threshold,
     available: available != null ? Math.floor(available) : null,
     supplierId: p.supplier_id, supplierName: p.supplier_name ?? null, isActive: !!p.is_active, notes: p.notes,
-    components: comps.map((c) => ({ componentId: c.componentId, name: c.name, qty: c.qty, unit: c.unit })),
+    components: comps.map((c) => ({ componentId: c.componentId, name: c.name, qty: c.qty, unit: c.unit, purchasePrice: canCost ? c.purchasePrice : null })),
+    missingPrice: canCost && comps.some((c) => c.purchasePrice === 0),
   };
 }
 
@@ -200,5 +202,45 @@ catalogRouter.post('/products/:id/active', requirePerm('products.manage'), (req,
   res.json({ ok: true });
 });
 
-void round3;
+void roundQty;
 void unitCost;
+
+
+// ═══════════════ Import du classeur Excel de la salle ═══════════════
+// Le fichier est envoyé tel quel (corps binaire). « preview » n'écrit RIEN ; « apply » crée ce qui manque, en une seule transaction.
+const rawFile = express.raw({ type: () => true, limit: '40mb' });
+
+async function planOf(req: express.Request) {
+  const buf = req.body as Buffer;
+  if (!Buffer.isBuffer(buf) || !buf.length) throw badRequest('Aucun fichier reçu.');
+  try {
+    return await parseWorkbook(buf);
+  } catch (e) {
+    throw badRequest((e as Error).message);
+  }
+}
+
+catalogRouter.post('/import/preview', requirePerm('products.manage'), rawFile, async (req, res) => {
+  const plan = await planOf(req);
+  const have = existingNames();
+  const count = (names: string[]) => names.filter((n) => have.has(norm(n))).length;
+  res.json({
+    plan,
+    existing: { ingredients: count(plan.ingredients.map((i) => i.name)), drinks: count(plan.drinks.map((d) => d.name)), dishes: count(plan.dishes.map((d) => d.name)) },
+  });
+});
+
+catalogRouter.post('/import/apply', requirePerm('products.manage'), rawFile, async (req, res) => {
+  const plan = await planOf(req);
+  const result = tx(() => {
+    const r = applyPlan(plan);
+    logActivity({
+      user: req.user!, action: 'catalog.import', entityType: 'catalog', entityId: null,
+      summary: `Import Excel : ${r.dishes} plat(s), ${r.drinks} boisson(s), ${r.ingredients} ingrédient(s), ${r.recipeLines} ligne(s) de recette${r.alreadyThere.length ? ` (${r.alreadyThere.length} déjà présent(s), laissé(s) tel(s) quel(s))` : ''}`,
+      detail: { ...r, alreadyThere: r.alreadyThere.slice(0, 50) }, ip: clientIp(req),
+    });
+    return r;
+  });
+  emitChange('catalog', 'stock', 'activity');
+  res.status(201).json({ result, issues: plan.issues });
+});

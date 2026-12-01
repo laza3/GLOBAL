@@ -5,7 +5,8 @@ import { dayCutoffHour } from '../settings/service';
 
 export type MovementType = 'initial' | 'purchase' | 'sale' | 'sale_cancel' | 'adjustment' | 'loss' | 'damage' | 'expired' | 'return';
 
-export const round3 = (n: number) => Math.round(n * 1000) / 1000;
+/** Quantités de stock : 6 décimales (une recette peut demander 0,00375 kg de levure). */
+export const roundQty = (n: number) => Math.round(n * 1_000_000) / 1_000_000;
 
 export interface ProductRow {
   id: number;
@@ -49,14 +50,14 @@ export interface StockChange {
 export function applyStock(c: StockChange): number {
   const db = getDb();
   const p = getProduct(c.productId);
-  const next = round3(p.stock_qty + c.delta);
+  const next = roundQty(p.stock_qty + c.delta);
   if (next < -1e-9 && !c.allowNegative) throw new AppError(409, 'insufficient_stock', `Stock insuffisant pour « ${p.name} » (disponible : ${p.stock_qty} ${p.unit}).`, { productId: p.id });
   const now = Date.now();
   db.prepare('UPDATE products SET stock_qty = ?, updated_at = ? WHERE id = ?').run(next, now, p.id);
   db.prepare(
     `INSERT INTO stock_movements (product_id, type, qty, unit_cost, balance_after, supplier_id, ref_type, ref_id, note, business_date, created_by, created_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-  ).run(p.id, c.type, round3(c.delta), c.unitCost ?? null, next, c.supplierId ?? null, c.refType ?? null, c.refId ?? null, c.note ?? null, businessDate(now, dayCutoffHour()), c.userId, now);
+  ).run(p.id, c.type, roundQty(c.delta), c.unitCost ?? null, next, c.supplierId ?? null, c.refType ?? null, c.refId ?? null, c.note ?? null, businessDate(now, dayCutoffHour()), c.userId, now);
   return next;
 }
 
@@ -91,6 +92,6 @@ export function unitCost(p: ProductRow): number {
 export function stockNeeds(p: ProductRow, qty: number): { productId: number; name: string; qty: number; available: number; unit: string }[] {
   const needs: { productId: number; name: string; qty: number; available: number; unit: string }[] = [];
   if (p.track_stock) needs.push({ productId: p.id, name: p.name, qty, available: p.stock_qty, unit: p.unit });
-  for (const c of getComponents(p.id)) needs.push({ productId: c.componentId, name: c.name, qty: round3(c.qty * qty), available: c.stockQty, unit: c.unit });
+  for (const c of getComponents(p.id)) needs.push({ productId: c.componentId, name: c.name, qty: roundQty(c.qty * qty), available: c.stockQty, unit: c.unit });
   return needs;
 }

@@ -4,7 +4,7 @@ import { formatAr } from '@shared/money';
 import { businessDate } from '@shared/time';
 import { addLine, createInvoice, getInvoice, getOrCreateSessionInvoice, recalcInvoice, type Stream } from '../cash/service';
 import { getOrCreateTab } from '../lounge/service';
-import { applyStock, getComponents, getProduct, round3, stockNeeds, unitCost, type ProductRow } from '../stock/service';
+import { applyStock, getComponents, getProduct, roundQty, stockNeeds, unitCost, type ProductRow } from '../stock/service';
 import { dayCutoffHour, getSetting } from '../settings/service';
 
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';
@@ -111,12 +111,12 @@ function assertStock(items: { p: ProductRow; qty: number }[]) {
   for (const { p, qty } of items) {
     for (const n of stockNeeds(p, qty)) {
       const cur = need.get(n.productId);
-      need.set(n.productId, { name: n.name, unit: n.unit, available: n.available, qty: round3((cur?.qty ?? 0) + n.qty) });
+      need.set(n.productId, { name: n.name, unit: n.unit, available: n.available, qty: roundQty((cur?.qty ?? 0) + n.qty) });
     }
   }
   const short = [...need.entries()].filter(([, v]) => v.qty > v.available + 1e-9);
   if (short.length) {
-    const msg = short.map(([, v]) => `${v.name} (disponible : ${round3(v.available)} ${v.unit}, demandé : ${v.qty})`).join(' ; ');
+    const msg = short.map(([, v]) => `${v.name} (disponible : ${roundQty(v.available)} ${v.unit}, demandé : ${v.qty})`).join(' ; ');
     throw new AppError(409, 'insufficient_stock', `Stock insuffisant : ${msg}.`, { shortages: short.map(([id, v]) => ({ productId: id, ...v })) });
   }
 }
@@ -142,7 +142,7 @@ export function addItems(order: OrderRow, items: ItemInput[], userId: number | n
     const itemId = Number(r.lastInsertRowid);
     addLine({ invoiceId: order.invoice_id, kind: 'product', stream: p.category_id ? (cats.get(p.category_id) ?? 'other') : 'other', label: p.name, qty, unitPrice: p.sale_price, unitCost: cost, productId: p.id, orderId: order.id, orderItemId: itemId, userId });
     if (p.track_stock) applyStock({ productId: p.id, delta: -qty, type: 'sale', unitCost: p.purchase_price, refType: 'order_item', refId: itemId, note: order.number, userId, allowNegative: !block });
-    for (const c of getComponents(p.id)) applyStock({ productId: c.componentId, delta: -round3(c.qty * qty), type: 'sale', unitCost: c.purchasePrice, refType: 'order_item', refId: itemId, note: `${order.number} — ${p.name}`, userId, allowNegative: !block });
+    for (const c of getComponents(p.id)) applyStock({ productId: c.componentId, delta: -roundQty(c.qty * qty), type: 'sale', unitCost: c.purchasePrice, refType: 'order_item', refId: itemId, note: `${order.number} — ${p.name}`, userId, allowNegative: !block });
     total += lineTotal;
   }
   db.prepare('UPDATE orders SET total = total + ?, updated_at = ? WHERE id = ?').run(total, Date.now(), order.id);
