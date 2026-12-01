@@ -9,11 +9,15 @@ Application web installable (PWA), pensée pour le PC de la salle, les tablettes
 
 ## Installation sur le PC principal de la salle
 
-Prérequis : **Node.js 20 ou plus récent** ([nodejs.org](https://nodejs.org), version LTS).
+Prérequis : **Node.js 22 ou plus récent** ([nodejs.org](https://nodejs.org)).
+
+**Sous Windows, le plus simple** : utilisez le ZIP « TFPOOL-installation » (composants et logiciel déjà prêts, aucun Internet
+nécessaire) et double-cliquez sur `1-Installer-TFPOOL.bat`, puis `2-Demarrer-TFPOOL.bat` (voir `LISEZ-MOI.txt`).
+À partir des sources :
 
 ```bash
 cd tfpool
-npm install
+npm install --ignore-scripts   # better-sqlite3 embarque ses binaires : aucune compilation (ni Python) nécessaire
 npm run build
 npm start
 ```
@@ -46,12 +50,13 @@ Le gérant ouvre l'adresse HTTPS sur son téléphone, se connecte avec **son com
 ## Sauvegardes (automatiques) et restauration
 * Sauvegarde **à chaud** toutes les 6 h (réglable), **vérifiée** (contrôle d'intégrité), avec rotation, plus une copie à l'arrêt du serveur.
 * **Configurez la copie supplémentaire** (autre disque, clé USB, dossier synchronisé) : *Paramètres → Sauvegardes*.
-* Sauvegarde manuelle : bouton dans l'interface, ou `npm run backup`.
+* Sauvegarde manuelle : bouton dans l'interface, ou `npm run backup` (ZIP Windows : `4-Sauvegarder-maintenant.bat`, ou `node dist\cli-backup.js`).
 * Restauration (serveur **arrêté**) : `npm run restore -- <fichier.db>` (vérifie), puis relancer avec `--yes`. L'ancienne base est conservée.
+  Avec le ZIP Windows (sans npm) : `node dist\cli-restore.js <fichier.db>` puis `node dist\cli-restore.js <fichier.db> --yes`.
 
 ## Données de démonstration (jamais dans la base réelle)
 ```bash
-npm run seed:demo                       # crée data/demo/tfpool-demo.db (clients « [DÉMO] », comptes demo-*)
+npm run seed:demo                       # (ZIP Windows : 3-Tester-avec-donnees-DEMO.bat) crée data/demo/tfpool-demo.db (clients « [DÉMO] », comptes demo-*)
 TFPOOL_DB=data/demo/tfpool-demo.db npm start
 ```
 Comptes : `demo-gerant` / `demo-caisse` / `demo-employe` — mot de passe `Demo-2026-Tfpool`. Le nom de l'établissement affiche « — DÉMO ».

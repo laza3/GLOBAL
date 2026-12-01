@@ -2,6 +2,12 @@
 chcp 65001 >nul
 title TF POOL - Serveur (NE PAS FERMER cette fenetre)
 cd /d "%~dp0"
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js est introuvable. Double-cliquez d'abord sur "1-Installer-TFPOOL.bat".
+  pause
+  exit /b 1
+)
 if not exist "node_modules" (
   echo Le logiciel n'est pas encore installe.
   echo Double-cliquez d'abord sur "1-Installer-TFPOOL.bat".

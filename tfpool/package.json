@@ -5,15 +5,16 @@
   "description": "TF POOL — logiciel de gestion de la salle de billard (tables, caisse, commandes, stock, clients, réservations, tournois, finances)",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "concurrently -n api,web -c yellow,cyan \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "tsx watch --clear-screen=false server/src/index.ts",
     "dev:client": "vite --config client/vite.config.ts",
-    "build": "npm run build:client && npm run build:server",
+    "build": "npm run build:client && npm run build:server && npm run build:cli",
     "build:client": "vite build --config client/vite.config.ts",
     "build:server": "esbuild server/src/index.ts --bundle --platform=node --format=esm --packages=external --tsconfig=tsconfig.json --outfile=dist/server.js",
+    "build:cli": "esbuild server/src/cli/backup.ts server/src/cli/restore.ts server/src/db/seed-demo.ts --bundle --platform=node --format=esm --packages=external --tsconfig=tsconfig.json --outdir=dist --entry-names=cli-[name]",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p client/tsconfig.json",
     "test": "node --import tsx --test \"server/tests/**/*.test.ts\"",
@@ -22,23 +23,17 @@
     "restore": "tsx server/src/cli/restore.ts"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
-    "@tanstack/react-query": "^5.108.4",
     "better-sqlite3": "^13.2.0",
-    "clsx": "^2.1.1",
     "compression": "^1.8.2",
     "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
-    "lucide-react": "^1.84.0",
     "pdfkit": "^0.21.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.3",
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@tanstack/react-query": "^5.108.4",
     "@types/better-sqlite3": "^9.6.0",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
@@ -47,8 +42,14 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "clsx": "^2.1.1",
     "concurrently": "^10.0.7",
     "esbuild": "^0.28.2",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^3.11.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"

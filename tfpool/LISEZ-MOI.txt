@@ -2,10 +2,14 @@ TF POOL - LOGICIEL DE GESTION
 =============================
 
 POUR INSTALLER (une seule fois, sur le PC PRINCIPAL de la salle)
-  1. Double-cliquez sur   1-Installer-TFPOOL.bat
-     (si Node.js manque, le fichier vous guide ; il faut Internet une fois)
-  2. Quand c'est termine, double-cliquez sur   2-Demarrer-TFPOOL.bat
-  3. Le navigateur s'ouvre sur http://localhost:3000
+  0. Si une ancienne tentative d'installation existe (dossier TFPOOL qui a affiche des erreurs),
+     SUPPRIMEZ-LE d'abord, puis decompressez le nouveau ZIP dans un dossier neuf (ex. le Bureau).
+  1. Installez Node.js (version 22 ou plus recente) depuis https://nodejs.org - une seule fois.
+  2. Double-cliquez sur   1-Installer-TFPOOL.bat
+     (il verifie tout et cree un raccourci "TF POOL" sur le Bureau ; aucun Internet requis,
+      les composants sont deja dans le dossier)
+  3. Quand c'est termine, double-cliquez sur   2-Demarrer-TFPOOL.bat
+  4. Le navigateur s'ouvre sur http://localhost:3000
      Au PREMIER lancement : creez le compte du gerant (choisissez un mot de passe solide).
 
 POUR TESTER SANS RISQUE
