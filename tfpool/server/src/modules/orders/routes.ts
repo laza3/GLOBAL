@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getDb, tx } from '../../db/connection';
-import { badRequest, conflict, notFound } from '../../lib/errors';
+import { AppError, badRequest, conflict, notFound } from '../../lib/errors';
 import { body, intParam, query, z, zDate, zOpt, zReason } from '../../lib/validate';
 import { logActivity } from '../../lib/activity';
 import { clientIp } from '../../auth/sessions';
@@ -8,7 +8,7 @@ import { requirePerm } from '../../auth/middleware';
 import { emitChange } from '../../lib/realtime';
 import { formatAr } from '@shared/money';
 import { addDays, businessDayStart } from '@shared/time';
-import { dayCutoffHour, getSetting } from '../settings/service';
+import { dayCutoffHour, getAllSettings, getSetting } from '../settings/service';
 import { recalcInvoice } from '../cash/service';
 import {
   NEXT, addItems, assertNotPaidOver, getOrder, nextOrderNumber, orderDtos, resolveInvoiceFor, settleEmptyInvoice, voidItems, type BillingMode, type OrderRow, type OrderStatus,
@@ -124,6 +124,26 @@ ordersRouter.get('/', requirePerm('orders.view'), (req, res) => {
 
 ordersRouter.get('/:id', requirePerm('orders.view'), (req, res) => {
   res.json({ order: orderDtos([getOrder(intParam(req))])[0] });
+});
+
+/**
+ * Ticket pour la CUISINE : seulement les plats (catégories de type « restauration »), sans les prix, en gros caractères.
+ * Le personnel l'imprime avec un bouton après avoir enregistré la commande, puis le remet à la cuisine.
+ */
+ordersRouter.get('/:id/kitchen-ticket', requirePerm('orders.view'), (req, res) => {
+  const o = orderDtos([getOrder(intParam(req))])[0]!;
+  if (o.status === 'cancelled') throw conflict('Cette commande est annulée.');
+  const food = o.items.filter((i) => !i.voided && i.stream === 'food');
+  if (!food.length) throw new AppError(409, 'no_food', 'Cette commande ne contient aucun plat à envoyer en cuisine.');
+  const s = getAllSettings();
+  logActivity({ user: req.user!, action: 'order.kitchen_ticket', entityType: 'order', entityId: o.id, summary: `Ticket cuisine imprimé pour ${o.number} (${food.length} plat(s))`, ip: clientIp(req) });
+  res.json({
+    business: { name: s.business.name },
+    ticket: { paperWidth: s.ticket.paperWidth },
+    order: { id: o.id, number: o.number, place: o.loungeTableName ?? (o.tableName ? `Billard · ${o.tableName}` : 'Comptoir'), customerName: o.customerName, createdAt: o.createdAt, note: o.note, createdBy: o.createdBy },
+    items: food.map((i) => ({ name: i.name, qty: i.qty, note: i.note })),
+    printedAt: Date.now(),
+  });
 });
 
 ordersRouter.post('/:id/status', requirePerm('orders.manage'), (req, res) => {

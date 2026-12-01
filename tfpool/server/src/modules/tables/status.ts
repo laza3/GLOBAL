@@ -12,7 +12,7 @@ export interface TableRow {
   defaultPlanId: number | null;
   status: TableStatus;
   /** Réservation imminente ou en cours sur cette table (si statut « reserved » ou à venir). */
-  nextReservation: { id: number; customerName: string; startAt: number; endAt: number; status: string } | null;
+  nextReservation: { id: number; customerName: string; startAt: number; endAt: number; status: string; openEnded: boolean } | null;
 }
 
 /**
@@ -30,10 +30,10 @@ export function computeTables(now = Date.now(), includeInactive = false): TableR
   );
   const resv = db
     .prepare(
-      `SELECT id, table_id, customer_name, start_at, end_at, status FROM reservations
+      `SELECT id, table_id, customer_name, start_at, end_at, status, open_ended FROM reservations
        WHERE status IN ('pending','confirmed','in_progress') AND end_at > ? ORDER BY start_at`,
     )
-    .all(now) as { id: number; table_id: number; customer_name: string; start_at: number; end_at: number; status: string }[];
+    .all(now) as { id: number; table_id: number; customer_name: string; start_at: number; end_at: number; status: string; open_ended: number }[];
 
   return tables.map((t) => {
     const next = resv.find((r) => r.table_id === t.id);
@@ -49,7 +49,7 @@ export function computeTables(now = Date.now(), includeInactive = false): TableR
       maintenanceNote: t.maintenance_note,
       defaultPlanId: t.default_plan_id,
       status,
-      nextReservation: next ? { id: next.id, customerName: next.customer_name, startAt: next.start_at, endAt: next.end_at, status: next.status } : null,
+      nextReservation: next ? { id: next.id, customerName: next.customer_name, startAt: next.start_at, endAt: next.end_at, status: next.status, openEnded: !!next.open_ended } : null,
     };
   });
 }

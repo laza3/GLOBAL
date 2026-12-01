@@ -115,7 +115,7 @@ describe('Phase 2 — tables, sessions, tarifs, caisse, paiements', () => {
   it('au-delà de la grille sans règle configurée : montant à valider, paiement bloqué jusqu’à validation par un responsable', async () => {
     await admin().post('/cash/register/open', { openingFloat: 20000 });
     const base = await planOf();
-    await admin().put(`/tariffs/plans/${base.id}`, { ...base, repeatGrid: false }); // le tarif d'origine répète la grille : on la retire pour tester le cas « sans règle »
+    await admin().put(`/tariffs/plans/${base.id}`, { ...base, repeatGrid: false, openTime: false }); // le tarif d'origine a le mode demi-heure / heure non définie : on le retire pour tester le cas « sans règle »
     const s = (await start(employee, 5)).body;
     age(s.id, 75);
     const end = await employee.post(`/sessions/${s.id}/end`);
@@ -143,7 +143,7 @@ describe('Phase 2 — tables, sessions, tarifs, caisse, paiements', () => {
     const e2 = await employee.post(`/sessions/${s2.id}/end`);
     assert.equal(e2.body.needsReview, false);
     assert.equal(e2.body.session.finalAmount, 8000 + 3000); // 1 h + 1 palier de 30 min entamé
-    await admin().put(`/tariffs/plans/${plan.id}`, { ...plan, extraStepMinutes: null, extraStepPrice: null, repeatGrid: true }); // retour au tarif d'origine
+    await admin().put(`/tariffs/plans/${plan.id}`, { ...plan, extraStepMinutes: null, extraStepPrice: null, repeatGrid: false, openTime: true }); // retour au tarif d'origine
   });
 
   it('paiements : partiel, solde, anti-surpaiement, anti-double paiement (clé d’idempotence)', async () => {
@@ -351,9 +351,12 @@ describe('Phase 2 — tables, sessions, tarifs, caisse, paiements', () => {
     assert.ok(detail.events.some((e: any) => e.type === 'start') && detail.events.some((e: any) => e.type === 'end'));
   });
 
-  it('règle « répéter la grille » (tarif d’origine) : 1 h 15 = 13 000, 1 h 40 = 16 000, 2 h 15 = 21 000 ; exclusive ; non rétroactive', async () => {
+  it('règle « répéter la grille » : 1 h 15 = 13 000, 1 h 40 = 16 000, 2 h 15 = 21 000 ; exclusive ; non rétroactive', async () => {
+    const orig = await planOf();
+    assert.equal(orig.openTime, true, 'le tarif d’origine est le mode demi-heure / heure non définie');
+    assert.equal(orig.repeatGrid, false);
+    assert.equal((await admin().put(`/tariffs/plans/${orig.id}`, { ...orig, openTime: false, repeatGrid: true })).status, 200); // le gérant choisit la grille répétée
     const plan = await planOf();
-    assert.equal(plan.repeatGrid, true, 'active dès l’installation');
     const bill = async (minutes: number) => {
       const s = (await start(employee, 3)).body;
       age(s.id, minutes);
@@ -381,9 +384,9 @@ describe('Phase 2 — tables, sessions, tarifs, caisse, paiements', () => {
     age(s2.id, 100);
     assert.equal((await employee.post(`/sessions/${s2.id}/end`)).body.needsReview, true);
     // et l'historique garde la trace du changement
-    const h = (await admin().get('/tariffs/history')).body.items.find((i: any) => i.action === 'update' && i.after?.repeatGrid === false);
+    const h = (await admin().get('/tariffs/history')).body.items.find((i: any) => i.action === 'update' && i.after?.repeatGrid === false && i.before?.repeatGrid === true);
     assert.ok(h, 'changement de règle historisé');
-    assert.equal(h.before.repeatGrid, true);
-    assert.equal((await admin().put(`/tariffs/plans/${plan.id}`, { ...plan, repeatGrid: true })).status, 200);
+    // retour au tarif d'origine (mode demi-heure / heure non définie)
+    assert.equal((await admin().put(`/tariffs/plans/${plan.id}`, { ...plan, repeatGrid: false, openTime: true })).status, 200);
   });
 });

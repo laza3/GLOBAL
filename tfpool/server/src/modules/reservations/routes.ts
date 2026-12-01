@@ -12,14 +12,17 @@ import { normPhone } from '../customers/routes';
 
 export const reservationsRouter = Router(); // /api/reservations
 
+/** Réservation « heure non définie » : pas d'heure de fin ; la table est bloquée pour les AUTRES réservations pendant cette durée indicative. */
+export const OPEN_ENDED_HOLD_MIN = 120;
+
 interface ResRow {
   id: number; table_id: number; customer_id: number | null; customer_name: string; phone: string | null; start_at: number; end_at: number; duration_min: number;
-  players: number; comment: string | null; status: 'pending' | 'confirmed' | 'in_progress' | 'done' | 'cancelled'; session_id: number | null; cancel_reason: string | null; created_at: number;
+  players: number; comment: string | null; status: 'pending' | 'confirmed' | 'in_progress' | 'done' | 'cancelled'; session_id: number | null; cancel_reason: string | null; created_at: number; open_ended: number;
 }
 
 const dto = (r: ResRow, tableName?: string, createdBy?: string | null) => ({
   id: r.id, tableId: r.table_id, tableName, customerId: r.customer_id, customerName: r.customer_name, phone: r.phone, startAt: r.start_at, endAt: r.end_at, durationMin: r.duration_min,
-  players: r.players, comment: r.comment, status: r.status, sessionId: r.session_id, cancelReason: r.cancel_reason, createdAt: r.created_at, createdBy: createdBy ?? null,
+  players: r.players, comment: r.comment, status: r.status, sessionId: r.session_id, cancelReason: r.cancel_reason, createdAt: r.created_at, createdBy: createdBy ?? null, openEnded: !!r.open_ended,
 });
 
 const BLOCKING = "('pending','confirmed','in_progress')";
@@ -31,7 +34,9 @@ export function findConflicts(tableId: number, startAt: number, endAt: number, e
     .all(tableId, exceptId, endAt, startAt) as ResRow[];
 }
 
-const conflictMessage = (c: ResRow, tname: string) => `${tname} est déjà réservée de ${formatLocalTime(c.start_at)} à ${formatLocalTime(c.end_at)} (${c.customer_name}).`;
+const conflictMessage = (c: ResRow, tname: string) => c.open_ended
+  ? `${tname} est déjà réservée à partir de ${formatLocalTime(c.start_at)}, heure non définie (${c.customer_name}).`
+  : `${tname} est déjà réservée de ${formatLocalTime(c.start_at)} à ${formatLocalTime(c.end_at)} (${c.customer_name}).`;
 
 const listQuery = z.object({
   from: zDate.optional(),
@@ -79,17 +84,21 @@ const resSchema = z.object({
   phone: zOpt(30),
   startAt: z.number().int(),
   durationMin: z.number().int().min(15).max(720),
+  /** Heure non définie : le client paie le temps réellement joué ; `durationMin` est alors ignorée. */
+  openEnded: z.boolean().default(false),
   players: z.number().int().min(1).max(20).default(2),
   comment: zOpt(300),
   status: z.enum(['pending', 'confirmed']).default('confirmed'),
 });
 
-function validateSlot(b: { tableId: number; startAt: number; durationMin: number }, exceptId = 0) {
+const durationOf = (b: { durationMin: number; openEnded: boolean }) => (b.openEnded ? OPEN_ENDED_HOLD_MIN : b.durationMin);
+
+function validateSlot(b: { tableId: number; startAt: number; durationMin: number; openEnded: boolean }, exceptId = 0) {
   const db = getDb();
   const t = db.prepare('SELECT name, is_active, maintenance FROM billiard_tables WHERE id = ?').get(b.tableId) as { name: string; is_active: number; maintenance: number } | undefined;
   if (!t || !t.is_active) throw notFound('Table introuvable.');
   if (t.maintenance) throw conflict(`${t.name} est en maintenance.`);
-  const end = b.startAt + b.durationMin * 60_000;
+  const end = b.startAt + durationOf(b) * 60_000;
   const c = findConflicts(b.tableId, b.startAt, end, exceptId);
   if (c.length) throw new AppError(409, 'reservation_conflict', conflictMessage(c[0]!, t.name), { conflicts: c.map((x) => ({ id: x.id, startAt: x.start_at, endAt: x.end_at, customerName: x.customer_name })) });
   return { end, tableName: t.name };
@@ -109,9 +118,9 @@ reservationsRouter.post('/', requirePerm('reservations.manage'), (req, res) => {
     }
     const now = Date.now();
     const r = db
-      .prepare(`INSERT INTO reservations (table_id, customer_id, customer_name, phone, start_at, end_at, duration_min, players, comment, status, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(b.tableId, b.customerId ?? null, name, normPhone(b.phone), b.startAt, end, b.durationMin, b.players, b.comment || null, b.status, req.user!.id, now, now);
-    logActivity({ user: req.user!, action: 'reservation.create', entityType: 'reservation', entityId: Number(r.lastInsertRowid), summary: `Réservation ${tableName} — ${name}, ${formatLocalTime(b.startAt)}–${formatLocalTime(end)}`, ip: clientIp(req) });
+      .prepare(`INSERT INTO reservations (table_id, customer_id, customer_name, phone, start_at, end_at, duration_min, open_ended, players, comment, status, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(b.tableId, b.customerId ?? null, name, normPhone(b.phone), b.startAt, end, durationOf(b), b.openEnded ? 1 : 0, b.players, b.comment || null, b.status, req.user!.id, now, now);
+    logActivity({ user: req.user!, action: 'reservation.create', entityType: 'reservation', entityId: Number(r.lastInsertRowid), summary: `Réservation ${tableName} — ${name}, ${formatLocalTime(b.startAt)}${b.openEnded ? ' (heure non définie)' : `–${formatLocalTime(end)}`}`, ip: clientIp(req) });
     return Number(r.lastInsertRowid);
   });
   emitChange('reservations', 'tables', 'dashboard', 'activity');
@@ -133,8 +142,8 @@ reservationsRouter.put('/:id', requirePerm('reservations.manage'), (req, res) =>
       if (!c) throw badRequest('Client introuvable.');
       name = c.name;
     }
-    db.prepare('UPDATE reservations SET table_id=?, customer_id=?, customer_name=?, phone=?, start_at=?, end_at=?, duration_min=?, players=?, comment=?, status=?, updated_at=? WHERE id=?')
-      .run(b.tableId, b.customerId ?? null, name, normPhone(b.phone), b.startAt, end, b.durationMin, b.players, b.comment || null, b.status, Date.now(), id);
+    db.prepare('UPDATE reservations SET table_id=?, customer_id=?, customer_name=?, phone=?, start_at=?, end_at=?, duration_min=?, open_ended=?, players=?, comment=?, status=?, updated_at=? WHERE id=?')
+      .run(b.tableId, b.customerId ?? null, name, normPhone(b.phone), b.startAt, end, durationOf(b), b.openEnded ? 1 : 0, b.players, b.comment || null, b.status, Date.now(), id);
     logActivity({ user: req.user!, action: 'reservation.update', entityType: 'reservation', entityId: id, summary: `Réservation ${tableName} — ${name} modifiée (${formatLocalTime(b.startAt)}–${formatLocalTime(end)})`, ip: clientIp(req) });
   });
   emitChange('reservations', 'tables', 'dashboard', 'activity');

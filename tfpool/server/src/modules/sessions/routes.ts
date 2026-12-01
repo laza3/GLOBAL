@@ -27,6 +27,8 @@ const startSchema = z.object({
   players: z.array(playerSchema).max(12).optional(),
   planId: z.number().int().positive().nullable().optional(),
   reservationId: z.number().int().positive().nullable().optional(),
+  /** Tarif « demi-heure / heure non définie » : 'block' = le client annonce 30 min ; 'hourly' (défaut) = heure non définie ou 1 h et plus. */
+  billingMode: z.enum(['block', 'hourly']).optional(),
   note: zOpt(300),
   /** L'employé confirme malgré une réservation imminente sur cette table. */
   ignoreReservation: z.boolean().optional(),
@@ -56,12 +58,14 @@ sessionsRouter.post('/start', requirePerm('sessions.operate'), (req, res) => {
     let customerName = b.customerName?.trim() || null;
     let customerId = b.customerId ?? null;
     let reservationId: number | null = null;
+    let reservedMode: 'block' | 'hourly' | null = null;
     if (b.reservationId) {
-      const r = db.prepare('SELECT id, table_id, status, customer_id, customer_name FROM reservations WHERE id = ?').get(b.reservationId) as { id: number; table_id: number; status: string; customer_id: number | null; customer_name: string } | undefined;
+      const r = db.prepare('SELECT id, table_id, status, customer_id, customer_name, duration_min, open_ended FROM reservations WHERE id = ?').get(b.reservationId) as { id: number; table_id: number; status: string; customer_id: number | null; customer_name: string; duration_min: number; open_ended: number } | undefined;
       if (!r) throw notFound('Réservation introuvable.');
       if (r.table_id !== b.tableId) throw badRequest('Cette réservation concerne une autre table.');
       if (!['pending', 'confirmed'].includes(r.status)) throw conflict('Cette réservation n’est plus active.');
       reservationId = r.id;
+      reservedMode = r.open_ended || r.duration_min > 30 ? 'hourly' : 'block'; // réservée pour 30 min → demi-heure ; sinon tarif horaire
       customerId ??= r.customer_id;
       customerName ??= r.customer_name;
     }
@@ -72,7 +76,8 @@ sessionsRouter.post('/start', requirePerm('sessions.operate'), (req, res) => {
     }
 
     const plan = resolvePlan(b.tableId, now, b.planId);
-    const snapshot: Snapshot = { planId: plan.id, planName: plan.name, version: plan.version, config: planConfig(plan) };
+    const mode = b.billingMode ?? reservedMode ?? 'hourly';
+    const snapshot: Snapshot = { planId: plan.id, planName: plan.name, version: plan.version, config: plan.openTime ? { ...planConfig(plan), sessionMode: mode } : planConfig(plan) };
     const r = db
       .prepare(
         `INSERT INTO sessions (table_id, customer_id, customer_name, players_count, status, started_at, plan_id, plan_name, pricing_snapshot, reservation_id, note, started_by)
@@ -82,7 +87,7 @@ sessionsRouter.post('/start', requirePerm('sessions.operate'), (req, res) => {
     const sid = Number(r.lastInsertRowid);
     const insP = db.prepare('INSERT INTO session_players (session_id, customer_id, name) VALUES (?,?,?)');
     for (const p of b.players ?? []) insP.run(sid, p.customerId ?? null, p.name);
-    db.prepare("INSERT INTO session_events (session_id, type, at, user_id, detail) VALUES (?, 'start', ?, ?, ?)").run(sid, now, req.user!.id, JSON.stringify({ plan: plan.name, version: plan.version }));
+    db.prepare("INSERT INTO session_events (session_id, type, at, user_id, detail) VALUES (?, 'start', ?, ?, ?)").run(sid, now, req.user!.id, JSON.stringify({ plan: plan.name, version: plan.version, mode: plan.openTime ? mode : null }));
     if (reservationId) db.prepare("UPDATE reservations SET status = 'in_progress', session_id = ?, updated_at = ? WHERE id = ?").run(sid, now, reservationId);
     logActivity({
       user: req.user!, action: 'session.start', entityType: 'session', entityId: sid,
@@ -232,6 +237,8 @@ const patchSchema = z.object({
   playersCount: z.number().int().min(1).max(12).optional(),
   players: z.array(playerSchema).max(12).optional(),
   note: zOpt(300),
+  /** Changer de mode de facturation pendant la partie (ex. le client avait annoncé 30 min puis joue plus longtemps). */
+  billingMode: z.enum(['block', 'hourly']).optional(),
 });
 
 /** Modifier le client / les joueurs / la remarque d'une session en cours. */
@@ -263,6 +270,17 @@ sessionsRouter.patch('/:id', requirePerm('sessions.operate'), (req, res) => {
     } else if (b.playersCount) players = b.playersCount;
     db.prepare('UPDATE sessions SET customer_id = ?, customer_name = ?, players_count = ?, note = COALESCE(?, note) WHERE id = ?').run(customerId, customerName, players, b.note ?? null, id);
     if (s.invoice_id) db.prepare('UPDATE invoices SET customer_id = ?, customer_name = ? WHERE id = ?').run(customerId, customerName, s.invoice_id);
+    if (b.billingMode) {
+      const snap = snapshotOf(s);
+      if (!snap.config.openTime) throw badRequest('Le tarif de cette session n’a pas de mode demi-heure / heure non définie.');
+      const from = snap.config.sessionMode ?? 'hourly';
+      if (from !== b.billingMode) {
+        snap.config.sessionMode = b.billingMode;
+        db.prepare('UPDATE sessions SET pricing_snapshot = ? WHERE id = ?').run(JSON.stringify(snap), id);
+        db.prepare("INSERT INTO session_events (session_id, type, at, user_id, detail) VALUES (?, 'mode', ?, ?, ?)").run(id, Date.now(), req.user!.id, JSON.stringify({ from, to: b.billingMode }));
+        logActivity({ user: req.user!, action: 'session.billing_mode', entityType: 'session', entityId: id, summary: `Facturation de ${tableName(s.table_id)} : ${from === 'block' ? '30 min' : 'heure non définie'} → ${b.billingMode === 'block' ? '30 min' : 'heure non définie'}`, ip: clientIp(req) });
+      }
+    }
     logActivity({ user: req.user!, action: 'session.update', entityType: 'session', entityId: id, summary: `Session sur ${tableName(s.table_id)} mise à jour${customerName ? ` (${customerName})` : ''}`, ip: clientIp(req) });
   });
   emitChange('tables', 'sessions', 'activity');

@@ -62,7 +62,7 @@ export interface OrderDto {
   cancelledAt: number | null;
   cancelReason: string | null;
   createdBy: string | null;
-  items: { id: number; productId: number; name: string; qty: number; unitPrice: number; lineTotal: number; note: string | null; voided: boolean }[];
+  items: { id: number; productId: number; name: string; qty: number; unitPrice: number; lineTotal: number; note: string | null; voided: boolean; stream: 'drink' | 'food' | 'other' }[];
 }
 
 export function orderDtos(rows: OrderRow[]): OrderDto[] {
@@ -70,7 +70,7 @@ export function orderDtos(rows: OrderRow[]): OrderDto[] {
   const db = getDb();
   const ids = rows.map((r) => r.id);
   const ph = ids.map(() => '?').join(',');
-  const items = db.prepare(`SELECT * FROM order_items WHERE order_id IN (${ph}) ORDER BY id`).all(...ids) as Record<string, any>[];
+  const items = db.prepare(`SELECT oi.*, COALESCE(c.kind, 'other') AS stream FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id LEFT JOIN product_categories c ON c.id = p.category_id WHERE oi.order_id IN (${ph}) ORDER BY oi.id`).all(...ids) as Record<string, any>[];
   const invs = new Map((db.prepare(`SELECT id, number, status FROM invoices WHERE id IN (${rows.map((r) => r.invoice_id ?? 0).join(',') || '0'})`).all() as { id: number; number: string; status: string }[]).map((i) => [i.id, i]));
   const bt = new Map((db.prepare('SELECT id, name FROM billiard_tables').all() as { id: number; name: string }[]).map((t) => [t.id, t.name]));
   const lt = new Map((db.prepare('SELECT id, name FROM lounge_tables').all() as { id: number; name: string }[]).map((t) => [t.id, t.name]));
@@ -83,7 +83,7 @@ export function orderDtos(rows: OrderRow[]): OrderDto[] {
     invoiceId: o.invoice_id, invoiceNumber: o.invoice_id ? (invs.get(o.invoice_id)?.number ?? null) : null, invoiceStatus: o.invoice_id ? (invs.get(o.invoice_id)?.status ?? null) : null,
     billingMode: o.billing_mode, note: o.note, total: o.total, createdAt: o.created_at, updatedAt: o.updated_at, servedAt: o.served_at, cancelledAt: o.cancelled_at, cancelReason: o.cancel_reason,
     createdBy: o.created_by ? (un.get(o.created_by) ?? null) : null,
-    items: items.filter((i) => i.order_id === o.id).map((i) => ({ id: i.id, productId: i.product_id, name: i.name, qty: i.qty, unitPrice: i.unit_price, lineTotal: i.line_total, note: i.note, voided: !!i.voided })),
+    items: items.filter((i) => i.order_id === o.id).map((i) => ({ id: i.id, productId: i.product_id, name: i.name, qty: i.qty, unitPrice: i.unit_price, lineTotal: i.line_total, note: i.note, voided: !!i.voided, stream: i.stream })),
   }));
 }
 

@@ -69,6 +69,8 @@ export interface SessionDto {
   planId: number | null;
   planName: string | null;
   pricing: PricingConfig;
+  /** Mode de facturation (tarif demi-heure / heure non définie) ; null si le tarif n'a pas ce mode. */
+  billingMode: 'block' | 'hourly' | null;
   /** Montant du billard calculé par le serveur à l'instant `now` (ou montant final si terminée). */
   amount: number;
   priceLabel: string;
@@ -123,6 +125,7 @@ export function sessionDtos(rows: SessionRow[], now = Date.now()): SessionDto[] 
       planId: s.plan_id,
       planName: s.plan_name,
       pricing: snap.config,
+      billingMode: snap.config.openTime ? (snap.config.sessionMode ?? 'hourly') : null,
       amount: ended && s.final_amount != null ? s.final_amount : price.amount,
       priceLabel: price.label,
       needsReview: !!s.needs_review || (!ended && price.needsReview),

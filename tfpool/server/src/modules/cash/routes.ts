@@ -132,7 +132,7 @@ invoicesRouter.get('/:id', requirePerm('cash.view', 'payments.create'), (req, re
 });
 
 /** Données du ticket de paiement (le client l'imprime : 58/80 mm via CSS d'impression). */
-invoicesRouter.get('/:id/ticket', requirePerm('cash.view', 'payments.create'), (req, res) => {
+invoicesRouter.get('/:id/ticket', requirePerm('cash.view', 'payments.create', 'orders.manage'), (req, res) => {
   const inv = invoiceDto(getInvoice(intParam(req)));
   const s = getAllSettings();
   res.json({
