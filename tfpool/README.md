@@ -83,7 +83,7 @@ node e2e/offline.cjs # test navigateur du mode hors ligne (voir e2e/)
 
 ## Décisions à valider par le gérant
 Voir le tableau de [`docs/ARCHITECTURE.md` §9](docs/ARCHITECTURE.md). Les plus importantes :
-1. **Tarif au-delà d'1 h** : non communiqué, donc **non déduit**. Tant qu'aucune règle « minutes supplémentaires » n'est définie
-   (*Paramètres → Tarifs*), une session de plus d'1 h est facturée provisoirement 8 000 Ar et **doit être validée par un responsable** avant encaissement.
+1. **Tarif au-delà d'1 h** : règle appliquée par défaut, indiquée par TF POOL — la grille se répète (heures pleines à 8 000 Ar, le reste selon la grille :
+   1 h 30 = 13 000 Ar, 2 h = 16 000 Ar, 2 h 30 = 21 000 Ar). **À confirmer par le propriétaire** ; modifiable dans *Paramètres → Tarifs*.
 2. **Fidélité** désactivée par défaut (à vous de fixer la règle : 1 point par X Ar, récompenses).
 3. **Horaires d'ouverture** non renseignés ; **début de journée comptable** à minuit (utile de le décaler si la salle ferme après minuit).

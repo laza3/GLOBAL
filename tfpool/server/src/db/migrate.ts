@@ -4,6 +4,7 @@ import { m002 } from './migrations/002_operations';
 import { m003 } from './migrations/003_catalog_stock_orders';
 import { m004 } from './migrations/004_customers_reservations';
 import { m005 } from './migrations/005_tournaments_finance';
+import { m006 } from './migrations/006_tariff_repeat_grid';
 
 export interface Migration {
   id: number;
@@ -11,7 +12,7 @@ export interface Migration {
   sql: string;
 }
 
-export const MIGRATIONS: Migration[] = [m001, m002, m003, m004, m005];
+export const MIGRATIONS: Migration[] = [m001, m002, m003, m004, m005, m006];
 
 export function migrate(db: DB): number[] {
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (

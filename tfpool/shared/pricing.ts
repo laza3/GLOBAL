@@ -24,6 +24,13 @@ export interface PricingConfig {
   extraStepMinutes: number | null;
   /** …on ajoute ce prix. null = non configuré → montant à valider. */
   extraStepPrice: number | null;
+  /**
+   * « Répéter la grille » : au-delà de la dernière tranche (durée T, prix P), chaque tranche de T minutes complète vaut P,
+   * et la durée restante (de 1 à T min) est facturée avec la grille elle-même.
+   * Exemple TF POOL (30 min = 5 000, 60 min = 8 000) : 1 h 30 = 8 000 + 5 000 ; 2 h = 16 000 ; 2 h 30 = 16 000 + 5 000.
+   * Exclusif avec « minutes supplémentaires ». Absent (anciennes sessions) = désactivé → comportement d'origine.
+   */
+  repeatGrid?: boolean;
   /** Arrondi appliqué au temps facturable avant de chercher la tranche. */
   roundingMode: RoundingMode;
   roundingStepMinutes: number;
@@ -64,6 +71,8 @@ export function validatePricingConfig(cfg: PricingConfig): string[] {
     if (t.price < lastPrice) errors.push(`La tranche ${t.upTo} min est moins chère qu'une tranche plus courte.`);
     lastPrice = t.price;
   }
+  if (cfg.repeatGrid && cfg.extraStepMinutes != null)
+    errors.push('Choisissez UNE seule règle au-delà de la dernière tranche : répéter la grille OU des minutes supplémentaires.');
   if ((cfg.extraStepMinutes == null) !== (cfg.extraStepPrice == null))
     errors.push('Les minutes supplémentaires nécessitent à la fois une durée de palier ET un prix.');
   if (cfg.extraStepMinutes != null && cfg.extraStepMinutes <= 0) errors.push('Le palier supplémentaire doit être > 0 minute.');
@@ -111,6 +120,23 @@ export function computeSessionPrice(cfg: PricingConfig, elapsedMs: number): Pric
 
   const lastIdx = tiers.length - 1;
   const last = tiers[lastIdx]!;
+  if (cfg.repeatGrid) {
+    // n tranches complètes de `last.upTo` minutes, puis le reste (de 1 à last.upTo min) facturé selon la grille.
+    const cycle = last.upTo;
+    const full = Math.max(1, Math.ceil((t - 1e-9) / cycle) - 1);
+    const rest = t - full * cycle;
+    const ri = Math.max(0, tiers.findIndex((tier) => rest <= tier.upTo + 1e-9));
+    const tier = tiers[ri]!;
+    return {
+      amount: full * last.price + tier.price,
+      elapsedMinutes,
+      billedMinutes: t,
+      tierIndex: ri,
+      extraSteps: full,
+      needsReview: false,
+      label: `${full} × ${fmtMin(cycle)} + tranche jusqu'à ${fmtMin(tier.upTo)}`,
+    };
+  }
   if (cfg.extraStepMinutes && cfg.extraStepMinutes > 0 && cfg.extraStepPrice != null) {
     const steps = Math.ceil((t - last.upTo - 1e-9) / cfg.extraStepMinutes);
     return {

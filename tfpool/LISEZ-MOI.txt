@@ -23,6 +23,14 @@ COMPTES DU PERSONNEL
   un nouveau a sa premiere connexion. Chaque action est inscrite a son nom dans le "Journal d'activite".
   Un compte desactive est deconnecte immediatement.
 
+TARIFS DU BILLARD
+  - 30 min = 5 000 Ar, 1 h = 8 000 Ar. Au-dela d'1 h, la grille se repete : chaque heure pleine = 8 000 Ar, puis le reste
+    est facture selon la grille (jusqu'a 30 min = 5 000 Ar, au-dela = 8 000 Ar).
+    Exemples : 1 h 30 = 13 000 Ar ; 2 h = 16 000 Ar ; 2 h 30 = 21 000 Ar ; 3 h = 24 000 Ar. Toute demi-heure entamee est due
+    (1 h 05 = 13 000 Ar). Vous pouvez accorder quelques minutes de tolerance dans le meme ecran.
+  - Pour modifier : Parametres > Tarifs > Modifier (un simulateur montre le prix avant d'enregistrer).
+    Une modification ne concerne que les NOUVELLES sessions ; chaque changement est inscrit dans l'historique.
+
 POUR TESTER SANS RISQUE
   Double-cliquez sur   3-Tester-avec-donnees-DEMO.bat
   (donnees fictives ; vos vraies donnees ne sont pas touchees)

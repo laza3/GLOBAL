@@ -31,7 +31,7 @@ export function TariffsSection() {
   const togglePromo = useMutation({ mutationFn: (v: { id: number; active: boolean }) => api.post(`/tariffs/promotions/${v.id}/active`, { active: v.active }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['tariffs'] }), onError: (e) => toast.fail(e) });
 
   const def = plans.data?.plans.find((p) => p.isDefault);
-  const unresolved = def && def.extraStepMinutes == null;
+  const unresolved = def && def.extraStepMinutes == null && !def.repeatGrid;
 
   return (
     <div className="col" style={{ gap: 16 }}>
@@ -40,7 +40,7 @@ export function TariffsSection() {
       </Notice>
       {unresolved && (
         <Notice tone="warn" icon={<TriangleAlert size={18} />}>
-          <b>Tarif au-delà de {def!.tiers.length ? dur(def!.tiers[def!.tiers.length - 1]!.upTo) : 'la dernière tranche'} non défini.</b> Les sessions plus longues ne sont pas facturées automatiquement : le montant est « à valider » par un responsable avant encaissement. Définissez une règle « minutes supplémentaires » dans le tarif par défaut pour automatiser.
+          <b>Tarif au-delà de {def!.tiers.length ? dur(def!.tiers[def!.tiers.length - 1]!.upTo) : 'la dernière tranche'} non défini.</b> Les sessions plus longues ne sont pas facturées automatiquement : le montant est « à valider » par un responsable avant encaissement. Choisissez une règle (« répéter la grille » ou « minutes supplémentaires ») dans le tarif par défaut pour automatiser.
         </Notice>
       )}
       <SectionCard title="Grilles tarifaires" subtitle="Le tarif par défaut s’applique sauf tarif particulier correspondant (tables, jours, horaires)."
@@ -64,7 +64,7 @@ export function TariffsSection() {
                 </div>
                 <div className="chips" style={{ marginTop: 12 }}>
                   {p.tiers.map((t) => <span key={t.upTo} className="chip" style={{ cursor: 'default' }}>≤ {dur(t.upTo)} <b style={{ color: 'var(--text)' }}>{fmtAr(t.price)}</b></span>)}
-                  {p.extraStepMinutes != null ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : +{fmtAr(p.extraStepPrice ?? 0)} / {dur(p.extraStepMinutes)} entamées</span> : <span className="chip" style={{ cursor: 'default', color: 'var(--warn)' }}>au-delà : non défini (à valider)</span>}
+                  {p.repeatGrid ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : la grille se répète toutes les {dur(p.tiers[p.tiers.length - 1]?.upTo ?? 60)}</span> : p.extraStepMinutes != null ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : +{fmtAr(p.extraStepPrice ?? 0)} / {dur(p.extraStepMinutes)} entamées</span> : <span className="chip" style={{ cursor: 'default', color: 'var(--warn)' }}>au-delà : non défini (à valider)</span>}
                 </div>
                 <div className="faint" style={{ fontSize: 12.5, marginTop: 10 }}>
                   {[p.graceMinutes ? `tolérance ${p.graceMinutes} min` : null, p.roundingMode !== 'none' ? `arrondi du temps ${{ up: 'au supérieur', down: 'à l’inférieur', nearest: 'au plus proche' }[p.roundingMode]} (${p.roundingStepMinutes} min)` : null, p.appliesDays ? `jours : ${p.appliesDays.map((d) => DAYS_SHORT[d]).join(' ')}` : null, p.appliesFrom && p.appliesTo ? `de ${p.appliesFrom} à ${p.appliesTo}` : null, p.appliesTableIds ? `${p.appliesTableIds.length} table(s)` : null, p.validFrom || p.validUntil ? `du ${toLocalDate(p.validFrom) || '…'} au ${toLocalDate(p.validUntil) || '…'}` : null].filter(Boolean).join(' · ') || 'Sans arrondi ni tolérance'}
@@ -104,7 +104,8 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
   const [name, setName] = useState(plan?.name ?? '');
   const [description, setDescription] = useState(plan?.description ?? '');
   const [tiers, setTiers] = useState<{ upTo: number | null; price: number | null }[]>(plan?.tiers.map((t) => ({ ...t })) ?? [{ upTo: 30, price: null }, { upTo: 60, price: null }]);
-  const [extra, setExtra] = useState(plan?.extraStepMinutes != null);
+  const [beyond, setBeyond] = useState<'none' | 'repeat' | 'step'>(plan?.repeatGrid ? 'repeat' : plan?.extraStepMinutes != null ? 'step' : 'none');
+  const extra = beyond === 'step';
   const [extraMin, setExtraMin] = useState<number | null>(plan?.extraStepMinutes ?? 30);
   const [extraPrice, setExtraPrice] = useState<number | null>(plan?.extraStepPrice ?? null);
   const [rounding, setRounding] = useState<Plan['roundingMode']>(plan?.roundingMode ?? 'none');
@@ -122,9 +123,9 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
 
   const cfg: PricingConfig = useMemo(() => ({
     tiers: tiers.filter((t) => t.upTo && t.price != null).map((t) => ({ upTo: t.upTo!, price: t.price! })),
-    extraStepMinutes: extra ? extraMin : null, extraStepPrice: extra ? extraPrice : null,
+    extraStepMinutes: extra ? extraMin : null, extraStepPrice: extra ? extraPrice : null, repeatGrid: beyond === 'repeat',
     roundingMode: rounding, roundingStepMinutes: step ?? 1, graceMinutes: grace ?? 0,
-  }), [tiers, extra, extraMin, extraPrice, rounding, step, grace]);
+  }), [tiers, extra, beyond, extraMin, extraPrice, rounding, step, grace]);
   const errors = useMemo(() => {
     const e = validatePricingConfig(cfg);
     if (tiers.some((t) => !t.upTo || t.price == null)) e.unshift('Complétez toutes les tranches (durée et prix).');
@@ -137,7 +138,7 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
   const save = useMutation({
     mutationFn: () => {
       const body = {
-        name: name.trim(), description: description.trim() || null, priority: priority ?? 0, tiers: cfg.tiers, extraStepMinutes: cfg.extraStepMinutes, extraStepPrice: cfg.extraStepPrice,
+        name: name.trim(), description: description.trim() || null, priority: priority ?? 0, tiers: cfg.tiers, extraStepMinutes: cfg.extraStepMinutes, extraStepPrice: cfg.extraStepPrice, repeatGrid: !!cfg.repeatGrid,
         roundingMode: rounding, roundingStepMinutes: step ?? 1, graceMinutes: grace ?? 0,
         appliesTableIds: special && tableIds.length ? tableIds : null, appliesDays: special && days.length ? days : null,
         appliesFrom: special && from ? from : null, appliesTo: special && to ? to : null, validFrom: special ? fromLocalDate(vFrom) : null, validUntil: special ? fromLocalDate(vTo, true) : null, reason: reason.trim() || null,
@@ -171,13 +172,28 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
         </div>
 
         <div className="col" style={{ gap: 10 }}>
-          <Switch checked={extra} onChange={setExtra} label={<span><b>Minutes supplémentaires</b> au-delà de la dernière tranche</span>} />
-          {extra ? (
+          <Field label="Au-delà de la dernière tranche">
+            <Select value={beyond} onChange={(e) => setBeyond(e.target.value as typeof beyond)}>
+              <option value="repeat">Répéter la grille (tranches complètes, puis le reste selon la grille)</option>
+              <option value="step">Ajouter un prix par palier de minutes entamé</option>
+              <option value="none">Aucune règle : montant à valider par un responsable</option>
+            </Select>
+          </Field>
+          {beyond === 'repeat' && (
+            <div className="faint" style={{ fontSize: 13 }}>
+              Chaque tranche complète de {cfg.tiers.length ? dur(Math.max(...cfg.tiers.map((x) => x.upTo))) : '…'} vaut le prix de la dernière tranche, et la durée restante est facturée avec la grille.
+              {cfg.tiers.length > 0 && !errors.length ? (
+                <> Exemples : {[1.5, 2, 2.5].map((k) => { const m = Math.round(Math.max(...cfg.tiers.map((x) => x.upTo)) * k); return `${dur(m)} = ${fmtAr(computeSessionPrice(cfg, m * 60_000).amount)}`; }).join(' · ')}.</>
+              ) : null}
+            </div>
+          )}
+          {beyond === 'step' && (
             <div className="form-grid">
               <Field label="Par palier de"><NumberInput value={extraMin} onChange={setExtraMin} suffix="min" min={1} max={240} /></Field>
               <Field label="Ajouter" hint="Tout palier entamé est dû."><NumberInput value={extraPrice} onChange={setExtraPrice} suffix="Ar" /></Field>
             </div>
-          ) : <div className="faint" style={{ fontSize: 13 }}>Désactivé : au-delà de la dernière tranche, le montant devra être validé manuellement par un responsable.</div>}
+          )}
+          {beyond === 'none' && <div className="faint" style={{ fontSize: 13 }}>Au-delà de la dernière tranche, le montant devra être validé manuellement par un responsable avant l’encaissement.</div>}
         </div>
 
         <div className="form-grid">

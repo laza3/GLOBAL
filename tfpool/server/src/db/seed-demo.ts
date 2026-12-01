@@ -60,8 +60,7 @@ async function main() {
   const cashier = mkUser('demo-caisse', 'Caissier (démo)', 'cashier');
   const staff = mkUser('demo-employe', 'Employé (démo)', 'employee');
 
-  // Démo uniquement : règle « minutes supplémentaires » pour que les sessions longues soient facturables sans validation.
-  db.prepare("UPDATE tariff_plans SET extra_step_minutes = 30, extra_step_price = 3000, description = 'DÉMO — supplément fictif de 3 000 Ar / 30 min au-delà d’1 h' WHERE is_default = 1").run();
+  // La démo utilise le tarif standard d'origine (30 min = 5 000 Ar, 1 h = 8 000 Ar, grille répétée au-delà).
   const plan = getDefaultPlan();
   const cfg = planConfig(plan);
 

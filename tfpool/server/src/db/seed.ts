@@ -26,19 +26,20 @@ export function seedDefaults(db: DB) {
       ins.run('airtel_money', 'Airtel Money', 'mobile', 1, 1, 4, now);
     }
 
-    // Tarif standard communiqué par TF POOL : 30 min = 5 000 Ar, 1 h = 8 000 Ar. Rien n'est déduit au-delà (voir docs).
+    // Tarif standard communiqué par TF POOL : 30 min = 5 000 Ar, 1 h = 8 000 Ar. Au-delà : la grille se répète (1 h 30 = 8 000 + 5 000,
+    // 2 h = 16 000, 2 h 30 = 21 000…), règle indiquée par le client ; modifiable dans Paramètres → Tarifs.
     const planCount = (db.prepare('SELECT COUNT(*) AS n FROM tariff_plans').get() as { n: number }).n;
     if (planCount === 0) {
       db.prepare(
-        `INSERT INTO tariff_plans (name, description, kind, is_default, is_active, priority, tiers, extra_step_minutes, extra_step_price,
+        `INSERT INTO tariff_plans (name, description, kind, is_default, is_active, priority, tiers, extra_step_minutes, extra_step_price, repeat_grid,
            rounding_mode, rounding_step_minutes, grace_minutes, version, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       ).run(
         'Tarif standard',
-        'Tarifs communiqués : 30 min = 5 000 Ar, 1 h = 8 000 Ar. Tarif au-delà d’1 h à définir par le gérant.',
+        '30 min = 5 000 Ar, 1 h = 8 000 Ar. Au-delà : chaque heure pleine = 8 000 Ar, le reste est facturé selon la grille (jusqu’à 30 min = 5 000 Ar, sinon 8 000 Ar). Ex. 1 h 30 = 13 000 Ar, 2 h = 16 000 Ar, 2 h 30 = 21 000 Ar.',
         'standard', 1, 1, 0,
         JSON.stringify([{ upTo: 30, price: 5000 }, { upTo: 60, price: 8000 }]),
-        null, null, 'none', 1, 0, 1, now, now,
+        null, null, 1, 'none', 1, 0, 1, now, now,
       );
     }
 

@@ -66,6 +66,7 @@ export interface Plan {
   tiers: { upTo: number; price: number }[];
   extraStepMinutes: number | null;
   extraStepPrice: number | null;
+  repeatGrid: boolean;
   roundingMode: 'none' | 'up' | 'nearest' | 'down';
   roundingStepMinutes: number;
   graceMinutes: number;

@@ -118,7 +118,7 @@ ouvre un assistant de création du compte gérant.
 
 | # | Décision prise par défaut | Où la changer |
 |---|---|---|
-| 1 | Tarif **au-delà de 1 h non communiqué** : la grille s'arrête à 60 min ; au-delà, la session est signalée « tarif à valider » et le montant doit être confirmé/saisi à la clôture. | Paramètres → Tarifs (« minutes supplémentaires ») |
+| 1 | **Au-delà de 1 h : la grille se répète** (règle indiquée par TF POOL) : heures pleines à 8 000 Ar, le reste facturé selon la grille (≤ 30 min = 5 000 Ar, sinon 8 000 Ar) → 1 h 30 = 13 000, 2 h = 16 000, 2 h 30 = 21 000. **À confirmer par le propriétaire.** Désactivable ; sans règle, la session est signalée « tarif à valider ». | Paramètres → Tarifs |
 | 2 | Début de la journée comptable : **00:00** (utile si la salle ferme après minuit). | Paramètres → Établissement |
 | 3 | Le stock est décrémenté **à la création de la commande** (restitué à l'identique si annulée). Refus des produits épuisés, désactivable. | Paramètres → Commandes & réservations |
 | 4 | Le prix d'achat d'un produit = **dernier prix d'achat** saisi à l'entrée de stock. | — |

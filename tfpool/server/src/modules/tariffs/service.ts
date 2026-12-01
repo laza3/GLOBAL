@@ -14,6 +14,7 @@ export interface Plan {
   tiers: PricingTier[];
   extraStepMinutes: number | null;
   extraStepPrice: number | null;
+  repeatGrid: boolean;
   roundingMode: RoundingMode;
   roundingStepMinutes: number;
   graceMinutes: number;
@@ -40,6 +41,7 @@ export function rowToPlan(r: Record<string, any>): Plan {
     tiers: normalizeTiers(JSON.parse(r.tiers)),
     extraStepMinutes: r.extra_step_minutes,
     extraStepPrice: r.extra_step_price,
+    repeatGrid: !!r.repeat_grid,
     roundingMode: r.rounding_mode,
     roundingStepMinutes: r.rounding_step_minutes,
     graceMinutes: r.grace_minutes,
@@ -59,6 +61,7 @@ export const planConfig = (p: Plan): PricingConfig => ({
   tiers: p.tiers,
   extraStepMinutes: p.extraStepMinutes,
   extraStepPrice: p.extraStepPrice,
+  repeatGrid: p.repeatGrid,
   roundingMode: p.roundingMode,
   roundingStepMinutes: p.roundingStepMinutes,
   graceMinutes: p.graceMinutes,
