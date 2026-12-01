@@ -15,8 +15,12 @@ import '@/styles/reservations.css';
 
 interface Reservation {
   id: number; tableId: number; tableName?: string; customerId: number | null; customerName: string; phone: string | null; startAt: number; endAt: number; durationMin: number;
-  players: number; comment: string | null; status: 'pending' | 'confirmed' | 'in_progress' | 'done' | 'cancelled'; sessionId: number | null; cancelReason: string | null; createdBy: string | null;
+  players: number; comment: string | null; status: 'pending' | 'confirmed' | 'in_progress' | 'done' | 'cancelled'; sessionId: number | null; cancelReason: string | null; createdBy: string | null; openEnded: boolean;
 }
+
+/** Plage horaire d'une réservation, ou « heure non définie » (pas d'heure de fin). */
+const span = (r: { startAt: number; endAt: number; openEnded?: boolean }) => (r.openEnded ? `${fmtTime(r.startAt)} (heure non définie)` : `${fmtTime(r.startAt)}–${fmtTime(r.endAt)}`);
+const fmtDur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`);
 
 const ST = { pending: { label: 'En attente', tone: 'warn' }, confirmed: { label: 'Confirmée', tone: 'info' }, in_progress: { label: 'En cours', tone: 'brand' }, done: { label: 'Terminée', tone: 'outline' }, cancelled: { label: 'Annulée', tone: 'bad' } } as const;
 const PX_PER_HOUR = 84;
@@ -67,7 +71,7 @@ export default function ReservationsPage() {
                 <tbody>
                   {upcoming.data.items.map((r) => (
                     <tr key={r.id} className="clickable" onClick={() => setEdit({ r })}>
-                      <td><b>{fmtDateTime(r.startAt)}</b><div className="faint" style={{ fontSize: 12 }}>jusqu’à {fmtTime(r.endAt)}</div></td>
+                      <td><b>{fmtDateTime(r.startAt)}</b><div className="faint" style={{ fontSize: 12 }}>{r.openEnded ? 'heure non définie' : `jusqu’à ${fmtTime(r.endAt)}`}</div></td>
                       <td>{r.tableName}</td>
                       <td><b>{r.customerName}</b>{r.phone && <div className="faint" style={{ fontSize: 12 }}>{r.phone}</div>}</td>
                       <td className="tnum">{r.players}</td>
@@ -110,8 +114,8 @@ function Timeline({ date, tables, items, now, onCreate, onOpen }: { date: string
               }}>
                 {hours.map((h) => <i key={h} className="rv-tick" style={{ left: (h - startH) * PX_PER_HOUR }} />)}
                 {visible.filter((r) => r.tableId === t.id).map((r) => (
-                  <button key={r.id} className={clsx('rv-item', r.status)} style={{ left: ((r.startAt - dayStart) / 3_600_000 - startH) * PX_PER_HOUR, width: Math.max(40, (r.durationMin / 60) * PX_PER_HOUR - 3) }} onClick={() => onOpen(r)} title={`${r.customerName} · ${fmtTime(r.startAt)}–${fmtTime(r.endAt)}`}>
-                    <b>{r.customerName}</b><span>{fmtTime(r.startAt)}–{fmtTime(r.endAt)} · {r.players} j.</span>
+                  <button key={r.id} className={clsx('rv-item', r.status)} style={{ left: ((r.startAt - dayStart) / 3_600_000 - startH) * PX_PER_HOUR, width: Math.max(40, (r.durationMin / 60) * PX_PER_HOUR - 3) }} onClick={() => onOpen(r)} title={`${r.customerName} · ${span(r)}`}>
+                    <b>{r.customerName}</b><span>{span(r)} · {r.players} j.</span>
                   </button>
                 ))}
                 {date === todayYmd() && nowX > 0 && nowX < width && <i className="rv-now" style={{ left: nowX }} />}
@@ -136,7 +140,8 @@ function ReservationModal({ init, date, tables, onClose }: { init: { r?: Reserva
   const [tableId, setTableId] = useState<number>(r?.tableId ?? init.tableId ?? tables[0]?.id ?? 0);
   const [d, setD] = useState(loc.date);
   const [time, setTime] = useState(loc.time);
-  const [dur, setDur] = useState(r?.durationMin ?? 60);
+  const [dur, setDur] = useState(r?.openEnded ? 60 : (r?.durationMin ?? 60));
+  const [openEnded, setOpenEnded] = useState(r?.openEnded ?? false);
   const [players, setPlayers] = useState(r?.players ?? 2);
   const [comment, setComment] = useState(r?.comment ?? '');
   const [status, setStatus] = useState<'pending' | 'confirmed'>(r?.status === 'pending' ? 'pending' : 'confirmed');
@@ -146,17 +151,18 @@ function ReservationModal({ init, date, tables, onClose }: { init: { r?: Reserva
   const canManage = can('reservations.manage');
 
   const startAt = d && time ? localToMs(d, time) : 0;
-  const slot = useDebounced(`${tableId}|${startAt}|${dur}`, 300);
+  const slotMin = openEnded ? 120 : dur; // heure non définie : la table est gardée 2 h pour ce client
+  const slot = useDebounced(`${tableId}|${startAt}|${slotMin}`, 300);
   const av = useQuery({
     queryKey: ['reservations', 'availability', slot, r?.id ?? 0],
-    queryFn: () => api.get<{ free: boolean; conflicts: Reservation[]; sessionInProgress: boolean }>(`/reservations/availability${qs({ tableId, startAt, durationMin: dur, exceptId: r?.id ?? 0 })}`),
+    queryFn: () => api.get<{ free: boolean; conflicts: Reservation[]; sessionInProgress: boolean }>(`/reservations/availability${qs({ tableId, startAt, durationMin: slotMin, exceptId: r?.id ?? 0 })}`),
     enabled: !!tableId && startAt > 0 && !readOnly,
   });
 
   const name = picker.customer?.name ?? picker.freeName;
   const save = useMutation({
     mutationFn: () => {
-      const body = { tableId, customerId: picker.customer?.id ?? null, customerName: name.trim(), phone: (phone || picker.customer?.phone || '').trim() || null, startAt, durationMin: dur, players, comment: comment.trim() || null, status };
+      const body = { tableId, customerId: picker.customer?.id ?? null, customerName: name.trim(), phone: (phone || picker.customer?.phone || '').trim() || null, startAt, durationMin: slotMin, openEnded, players, comment: comment.trim() || null, status };
       return r ? api.put(`/reservations/${r.id}`, body) : api.post('/reservations', body);
     },
     onSuccess: () => { toast.success(r ? 'Réservation modifiée' : 'Réservation enregistrée'); void qc.invalidateQueries(); onClose(); },
@@ -193,11 +199,16 @@ function ReservationModal({ init, date, tables, onClose }: { init: { r?: Reserva
           <Field label="Date"><Input type="date" value={d} onChange={(e) => setD(e.target.value)} disabled={readOnly} /></Field>
           <Field label="Heure de début"><Input type="time" value={time} onChange={(e) => setTime(e.target.value)} step={900} disabled={readOnly} /></Field>
         </div>
-        <Field label="Durée prévue"><div className="chips">{[30, 60, 90, 120, 180].map((m) => <button key={m} className={clsx('chip', dur === m && 'active')} onClick={() => setDur(m)} disabled={readOnly}>{m < 60 ? `${m} min` : `${m / 60} h${m % 60 ? ` ${m % 60}` : ''}`}</button>)}</div></Field>
+        <Field label="Durée prévue" hint={openEnded ? 'Le client paie le temps réellement joué. La table reste gardée 2 h pour lui.' : undefined}>
+          <div className="chips">
+            {[30, 60, 90, 120, 180].map((m) => <button key={m} className={clsx('chip', !openEnded && dur === m && 'active')} onClick={() => { setDur(m); setOpenEnded(false); }} disabled={readOnly}>{fmtDur(m)}</button>)}
+            <button className={clsx('chip', openEnded && 'active')} onClick={() => setOpenEnded(true)} disabled={readOnly}>Heure non définie</button>
+          </div>
+        </Field>
         <div className="row between"><span className="label">Nombre de joueurs</span><Stepper value={players} onChange={setPlayers} max={20} /></div>
         <Field label="Commentaire"><Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="ex. anniversaire, tournoi amical…" disabled={readOnly} /></Field>
         {!readOnly && <Field label="Statut"><Segmented value={status} onChange={setStatus} options={[{ value: 'confirmed', label: 'Confirmée' }, { value: 'pending', label: 'En attente' }]} /></Field>}
-        {!readOnly && av.data && !av.data.free && <Notice tone="bad" icon={<TriangleAlert size={18} />}><b>Créneau indisponible.</b> {av.data.conflicts.map((c) => `${tables.find((t) => t.id === c.tableId)?.name ?? 'Table'} réservée ${fmtTime(c.startAt)}–${fmtTime(c.endAt)} (${c.customerName})`).join(' ; ')}</Notice>}
+        {!readOnly && av.data && !av.data.free && <Notice tone="bad" icon={<TriangleAlert size={18} />}><b>Créneau indisponible.</b> {av.data.conflicts.map((c) => `${tables.find((t) => t.id === c.tableId)?.name ?? 'Table'} réservée ${span(c)} (${c.customerName})`).join(' ; ')}</Notice>}
         {!readOnly && av.data?.free && av.data.sessionInProgress && <Notice tone="warn" icon={<TriangleAlert size={18} />}>Une partie est en cours sur cette table : vérifiez qu’elle sera terminée à l’heure prévue.</Notice>}
         {!readOnly && av.data?.free && !av.data.sessionInProgress && <Notice tone="ok">Créneau disponible.</Notice>}
       </div>

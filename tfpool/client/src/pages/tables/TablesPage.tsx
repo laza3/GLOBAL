@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock, ConciergeBell, Clock, Pause, Pencil, Play, Settings2, Square, TriangleAlert, User, Users, Wrench, Wallet } from 'lucide-react';
 import clsx from 'clsx';
-import { computeSessionPrice } from '@shared/pricing';
+import { computeSessionPrice, nextPriceStep } from '@shared/pricing';
 import { formatClock, formatDuration } from '@shared/time';
 import { api, ApiError } from '@/api/client';
 import type { Plan, SessionDto, TableDto } from '@/api/types';
@@ -135,7 +135,10 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
     const price = computeSessionPrice(s.pricing, elapsed);
     // Prochaine tranche (affichée seulement si l'arrondi n'altère pas le calcul) : aide à annoncer le prix au client.
     let next: { in: number; amount: number } | null = null;
-    if (s.pricing.roundingMode === 'none' && price.tierIndex >= 0 && !price.needsReview) {
+    if (s.pricing.openTime) {
+      const n = nextPriceStep(s.pricing, elapsed);
+      next = n ? { in: n.inMinutes, amount: n.amount } : null;
+    } else if (s.pricing.roundingMode === 'none' && price.tierIndex >= 0 && !price.needsReview) {
       const tiers = [...s.pricing.tiers].sort((a, b) => a.upTo - b.upTo);
       const cur = tiers[price.tierIndex];
       const nxt = tiers[price.tierIndex + 1];
@@ -162,7 +165,7 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
           </div>
           <div className="tc-meta">
             <div className="m"><User size={15} /><b style={{ color: 'var(--text)' }}>{s.customerName ?? 'Client de passage'}</b>{s.playersCount > 0 && <span>· <Users size={13} style={{ verticalAlign: -2 }} /> {s.playersCount} joueur{s.playersCount > 1 ? 's' : ''}</span>}</div>
-            <div className="m"><Clock size={15} />Début {fmtTime(s.startedAt)} · {s.planName}{s.pausedTotalMs > 0 && ` · pause ${formatDuration(s.pausedTotalMs)}`}</div>
+            <div className="m"><Clock size={15} />Début {fmtTime(s.startedAt)} · {s.planName}{s.billingMode && ` · ${s.billingMode === 'block' ? '30 min annoncées' : 'heure non définie'}`}{s.pausedTotalMs > 0 && ` · pause ${formatDuration(s.pausedTotalMs)}`}</div>
             {s.players.length > 0 && <div className="m"><Users size={15} />{s.players.map((p) => p.name).join(', ')}</div>}
             {s.consumptions > 0 && <div className="m"><Wallet size={15} />Consommations : <b style={{ color: 'var(--text)' }}>{fmtAr(s.consumptions)}</b></div>}
           </div>
@@ -187,7 +190,7 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
           <div className="tc-felt">
             <div className="tc-free" style={t.status === 'reserved' ? { color: 'var(--info)' } : undefined}>{t.status === 'reserved' ? 'Réservée' : 'Libre'}</div>
             {t.nextReservation ? (
-              <div className="tc-hint"><CalendarClock size={13} style={{ verticalAlign: -2 }} /> {t.nextReservation.customerName} · {fmtTime(t.nextReservation.startAt)}–{fmtTime(t.nextReservation.endAt)}</div>
+              <div className="tc-hint"><CalendarClock size={13} style={{ verticalAlign: -2 }} /> {t.nextReservation.customerName} · {fmtTime(t.nextReservation.startAt)}{t.nextReservation.openEnded ? ' · heure non définie' : `–${fmtTime(t.nextReservation.endAt)}`}</div>
             ) : defaultPlan ? (
               <div className="tc-hint">{defaultPlan.tiers.map((x) => `${fmtAr(x.price)} / ${x.upTo >= 60 && x.upTo % 60 === 0 ? `${x.upTo / 60} h` : `${x.upTo} min`}`).join(' · ')}</div>
             ) : null}
@@ -201,7 +204,8 @@ function TableCard({ t, idx, defaultPlan, onPay }: { t: TableDto; idx: number; d
                 </>
               ) : (
                 <>
-                  <Button size="lg" variant="primary" loading={quickStart.isPending} onClick={() => quickStart.mutate({})}><Play size={18} fill="currentColor" /> Démarrer</Button>
+                  <Button size="lg" variant="primary" loading={quickStart.isPending} onClick={() => quickStart.mutate({ billingMode: 'hourly' })} title="Heure non définie : le client paie le temps joué"><Play size={18} fill="currentColor" /> Démarrer</Button>
+                  {defaultPlan?.openTime && <Button size="lg" variant="outline" loading={quickStart.isPending} onClick={() => quickStart.mutate({ billingMode: 'block' })} title={`Le client annonce 30 min : ${fmtAr(defaultPlan.tiers[0]?.price ?? 0)} la demi-heure`}>30 min</Button>}
                   <Button size="lg" icon variant="outline" onClick={() => setStartOpen(true)} aria-label="Démarrer avec client, joueurs ou tarif" title="Client, joueurs, tarif…"><Settings2 size={18} /></Button>
                 </>
               )}

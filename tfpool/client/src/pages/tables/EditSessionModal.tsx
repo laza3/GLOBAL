@@ -4,7 +4,7 @@ import { Ban } from 'lucide-react';
 import { api } from '@/api/client';
 import type { SessionDto } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
-import { Button, Field, Input, Modal } from '@/components/ui';
+import { Button, Field, Input, Modal, Segmented } from '@/components/ui';
 import { CustomerPicker, emptyPicker, type PickerValue } from '@/components/CustomerPicker';
 import { useToast } from '@/components/toast';
 import { PlayersEditor, Stepper } from './StartModal';
@@ -17,6 +17,7 @@ export function EditSessionModal({ session, open, onClose }: { session: SessionD
   const [players, setPlayers] = useState<{ customerId: number | null; name: string }[]>([]);
   const [count, setCount] = useState(2);
   const [note, setNote] = useState('');
+  const [mode, setMode] = useState<'hourly' | 'block'>(session.billingMode ?? 'hourly');
   const [cancelReason, setCancelReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
@@ -26,12 +27,13 @@ export function EditSessionModal({ session, open, onClose }: { session: SessionD
     setPlayers(session.players.map((p) => ({ customerId: p.customerId, name: p.name })));
     setCount(session.playersCount);
     setNote(session.note ?? '');
+    setMode(session.billingMode ?? 'hourly');
     setCancelling(false);
     setCancelReason('');
   }, [open, session]);
 
   const save = useMutation({
-    mutationFn: () => api.patch(`/sessions/${session.id}`, { customerId: picker.customer?.id ?? null, customerName: picker.customer ? undefined : picker.freeName || null, playersCount: Math.max(count, players.length, 1), players, note: note.trim() || null }),
+    mutationFn: () => api.patch(`/sessions/${session.id}`, { ...(session.billingMode && mode !== session.billingMode ? { billingMode: mode } : {}), customerId: picker.customer?.id ?? null, customerName: picker.customer ? undefined : picker.freeName || null, playersCount: Math.max(count, players.length, 1), players, note: note.trim() || null }),
     onSuccess: () => { toast.success('Session mise à jour'); void qc.invalidateQueries(); onClose(); },
     onError: (e) => toast.fail(e),
   });
@@ -45,6 +47,11 @@ export function EditSessionModal({ session, open, onClose }: { session: SessionD
     <Modal open={open} onClose={onClose} title="Client et joueurs" subtitle={session.tableName ?? undefined}
       footer={<><Button variant="ghost" onClick={onClose}>Fermer</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Enregistrer</Button></>}>
       <div className="col" style={{ gap: 16 }}>
+        {session.billingMode && (
+          <Field label="Facturation" hint={mode === 'block' ? 'Demi-heures achetées : chaque demi-heure entamée est facturée au prix de la demi-heure.' : 'Heure non définie : tarif de l’heure au temps joué. Changez ici si le client a prolongé.'}>
+            <Segmented value={mode} onChange={setMode} block options={[{ value: 'hourly', label: 'Heure non définie' }, { value: 'block', label: '30 minutes' }]} />
+          </Field>
+        )}
         <Field label="Client (payeur)"><CustomerPicker value={picker} onChange={setPicker} /></Field>
         <div className="row between"><span className="label">Nombre de joueurs</span><Stepper value={Math.max(count, players.length || 1)} onChange={setCount} /></div>
         <Field label="Joueurs nommés"><PlayersEditor players={players} onChange={setPlayers} /></Field>

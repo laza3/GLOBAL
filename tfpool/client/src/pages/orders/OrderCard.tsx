@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ban, Check, ChefHat, CirclePlus, ConciergeBell, Trash2, UtensilsCrossed, X } from 'lucide-react';
+import { Ban, Check, ChefHat, CirclePlus, ConciergeBell, Printer, Receipt, Trash2, UtensilsCrossed, X } from 'lucide-react';
 import clsx from 'clsx';
 import { api } from '@/api/client';
 import type { OrderDto, OrderStatus } from '@/api/types';
@@ -9,6 +9,7 @@ import { Badge, Button, Field, Input, Modal } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { useNow } from '@/lib/useTick';
 import { fmtAr, fmtTime } from '@/lib/format';
+import { printInvoiceTicket, printKitchenTicket } from '@/lib/print';
 
 export const STATUS: Record<OrderStatus, { label: string; tone: 'warn' | 'info' | 'ok' | 'outline' | 'bad' }> = {
   pending: { label: 'En attente', tone: 'warn' },
@@ -49,6 +50,10 @@ export function OrderCard({ o, onAdd, showPlace = true }: { o: OrderDto; onAdd?:
     onSuccess: () => { toast.success('Article retiré'); setRm(null); setRmReason(''); void qc.invalidateQueries(); },
     onError: (e) => toast.fail(e),
   });
+  const printKitchen = useMutation({ mutationFn: () => printKitchenTicket(o.id), onError: (e) => toast.fail(e, 'Impression impossible') });
+  const printClient = useMutation({ mutationFn: () => printInvoiceTicket(o.invoiceId!), onError: (e) => toast.fail(e, 'Impression impossible') });
+  const hasFood = o.items.some((i) => !i.voided && i.stream === 'food');
+  const canClientTicket = !!o.invoiceId && can('cash.view', 'payments.create', 'orders.manage');
   const active = o.status === 'pending' || o.status === 'preparing' || o.status === 'ready';
   const live = o.items.filter((i) => !i.voided);
   const manage = can('orders.manage');
@@ -77,6 +82,12 @@ export function OrderCard({ o, onAdd, showPlace = true }: { o: OrderDto; onAdd?:
         <b className="tnum">{o.status === 'cancelled' ? <s className="faint">{fmtAr(o.items.reduce((a, i) => a + i.lineTotal, 0))}</s> : fmtAr(o.total)}</b>
         <span className="faint" style={{ fontSize: 12 }}>{o.createdBy}{o.billingMode === 'session' ? ' · sur la session' : o.billingMode === 'tab' ? ' · addition table' : ' · séparée'}</span>
       </div>
+      {o.status !== 'cancelled' && (hasFood || canClientTicket) && (
+        <div className="o-actions">
+          {hasFood && <Button size="sm" variant="outline" loading={printKitchen.isPending} onClick={() => printKitchen.mutate()} title="Imprimer le ticket pour la cuisine (plats seulement, sans prix)"><Printer size={15} /> Ticket cuisine</Button>}
+          {canClientTicket && <Button size="sm" variant="ghost" loading={printClient.isPending} onClick={() => printClient.mutate()} title="Imprimer le ticket du client"><Receipt size={15} /> Ticket client</Button>}
+        </div>
+      )}
       {active && (
         <div className="o-actions">
           {manage && o.status === 'pending' && <Button size="sm" variant="outline" loading={advance.isPending} onClick={() => advance.mutate('preparing')}><ChefHat size={15} /> Préparer</Button>}

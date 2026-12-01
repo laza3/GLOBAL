@@ -107,8 +107,9 @@ import json, sys
 r, v = sys.argv[1], sys.argv[2]
 p = r + '/server/src/db/migrate.ts'; t = open(p).read()
 t = t.replace("\nexport interface Migration", "\nimport { m099 } from './migrations/099_test_maj';\n\nexport interface Migration", 1)
-assert ', m006]' in t, 'liste des migrations introuvable'
-t = t.replace(', m006]', ', m006, m099]', 1)
+import re
+t, n = re.subn(r"(export const MIGRATIONS: Migration\[\] = \[[^\]]*)\]", lambda m: m.group(1) + ", m099]", t, count=1)
+assert n == 1, 'liste des migrations introuvable'
 open(p, 'w').write(t)
 d = json.load(open(r + '/package.json')); d['version'] = v; json.dump(d, open(r + '/package.json', 'w'), indent=2, ensure_ascii=False)
 import re

@@ -19,6 +19,8 @@ export interface SessionDto {
   planId: number | null;
   planName: string | null;
   pricing: PricingConfig;
+  /** Mode de facturation (tarif demi-heure / heure non définie) ; null si le tarif n'a pas ce mode. */
+  billingMode: 'block' | 'hourly' | null;
   amount: number;
   priceLabel: string;
   needsReview: boolean;
@@ -42,7 +44,7 @@ export interface TableDto {
   maintenanceNote: string | null;
   defaultPlanId: number | null;
   status: TableStatus;
-  nextReservation: { id: number; customerName: string; startAt: number; endAt: number; status: string } | null;
+  nextReservation: { id: number; customerName: string; startAt: number; endAt: number; status: string; openEnded: boolean } | null;
   session: SessionDto | null;
 }
 
@@ -67,6 +69,7 @@ export interface Plan {
   extraStepMinutes: number | null;
   extraStepPrice: number | null;
   repeatGrid: boolean;
+  openTime: boolean;
   roundingMode: 'none' | 'up' | 'nearest' | 'down';
   roundingStepMinutes: number;
   graceMinutes: number;
@@ -297,7 +300,7 @@ export interface OrderDto {
   cancelledAt: number | null;
   cancelReason: string | null;
   createdBy: string | null;
-  items: { id: number; productId: number; name: string; qty: number; unitPrice: number; lineTotal: number; note: string | null; voided: boolean }[];
+  items: { id: number; productId: number; name: string; qty: number; unitPrice: number; lineTotal: number; note: string | null; voided: boolean; stream: 'drink' | 'food' | 'other' }[];
 }
 
 export interface LoungeTable {

@@ -5,6 +5,7 @@ import { RealtimeProvider } from '@/lib/realtime';
 import { Shell } from '@/layout/Shell';
 import { ChangePasswordPage, FullScreenLoader, LoginPage, SetupPage, usePublicInfo } from '@/pages/Auth';
 import { PrintHost } from '@/components/Ticket';
+import { OrderSavedHost } from '@/components/OrderSaved';
 import { NAV } from '@/layout/nav';
 import { Empty } from '@/components/ui';
 import { Lock } from 'lucide-react';
@@ -36,6 +37,7 @@ export default function App() {
   return (
     <RealtimeProvider>
       <PrintHost />
+      <OrderSavedHost />
       <Routes>
         <Route element={<Shell />}>
           <Route index element={<Guard perms={['dashboard.view']}><Dashboard /></Guard>} />

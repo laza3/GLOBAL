@@ -133,7 +133,8 @@ ordersRouter.get('/:id', requirePerm('orders.view'), (req, res) => {
 ordersRouter.get('/:id/kitchen-ticket', requirePerm('orders.view'), (req, res) => {
   const o = orderDtos([getOrder(intParam(req))])[0]!;
   if (o.status === 'cancelled') throw conflict('Cette commande est annulée.');
-  const food = o.items.filter((i) => !i.voided && i.stream === 'food');
+  const only = typeof req.query.items === 'string' && req.query.items ? new Set(req.query.items.split(',').map(Number)) : null; // articles ajoutés après coup : seulement ceux-là
+  const food = o.items.filter((i) => !i.voided && i.stream === 'food' && (!only || only.has(i.id)));
   if (!food.length) throw new AppError(409, 'no_food', 'Cette commande ne contient aucun plat à envoyer en cuisine.');
   const s = getAllSettings();
   logActivity({ user: req.user!, action: 'order.kitchen_ticket', entityType: 'order', entityId: o.id, summary: `Ticket cuisine imprimé pour ${o.number} (${food.length} plat(s))`, ip: clientIp(req) });

@@ -1,31 +1,61 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { PRINT_EVENT, type TicketData } from '@/lib/print';
-import { fmtAr, fmtDateTime } from '@/lib/format';
+import { PRINT_EVENT, PRINT_KITCHEN_EVENT, type KitchenTicketData, type TicketData } from '@/lib/print';
+import { fmtAr, fmtDateTime, fmtTime } from '@/lib/format';
 
-/** Zone d'impression : invisible à l'écran, seule visible à l'impression (voir print.css). 58 ou 80 mm. */
+type Job = { kind: 'invoice'; d: TicketData } | { kind: 'kitchen'; d: KitchenTicketData };
+
+/** Zone d'impression : invisible à l'écran, seule visible à l'impression (voir print.css). 58 ou 80 mm. Ticket client ou ticket cuisine. */
 export function PrintHost() {
-  const [data, setData] = useState<TicketData | null>(null);
+  const [job, setJob] = useState<Job | null>(null);
 
   useEffect(() => {
-    const on = (e: Event) => setData((e as CustomEvent<TicketData>).detail);
-    window.addEventListener(PRINT_EVENT, on);
-    return () => window.removeEventListener(PRINT_EVENT, on);
+    const inv = (e: Event) => setJob({ kind: 'invoice', d: (e as CustomEvent<TicketData>).detail });
+    const kit = (e: Event) => setJob({ kind: 'kitchen', d: (e as CustomEvent<KitchenTicketData>).detail });
+    window.addEventListener(PRINT_EVENT, inv);
+    window.addEventListener(PRINT_KITCHEN_EVENT, kit);
+    return () => {
+      window.removeEventListener(PRINT_EVENT, inv);
+      window.removeEventListener(PRINT_KITCHEN_EVENT, kit);
+    };
   }, []);
 
   useEffect(() => {
-    if (!data) return;
-    const clear = () => setData(null);
+    if (!job) return;
+    const clear = () => setJob(null);
     window.addEventListener('afterprint', clear, { once: true });
     const t = setTimeout(() => window.print(), 120); // laisse le temps au logo de se charger
     return () => {
       clearTimeout(t);
       window.removeEventListener('afterprint', clear);
     };
-  }, [data]);
+  }, [job]);
 
-  if (!data) return null;
-  return createPortal(<Ticket d={data} />, document.body);
+  if (!job) return null;
+  return createPortal(job.kind === 'invoice' ? <Ticket d={job.d} /> : <KitchenTicket d={job.d} />, document.body);
+}
+
+/** Ticket cuisine : gros caractères, aucun prix — le lieu, l'heure, les plats et leurs remarques. */
+export function KitchenTicket({ d }: { d: KitchenTicketData }) {
+  const { order, items, ticket } = d;
+  return (
+    <div id="print-root" className={`ticket kitchen w${ticket.paperWidth}`}>
+      <div className="k-title">CUISINE</div>
+      <div className="k-place">{order.place}</div>
+      <div className="t-row"><span>{order.number}</span><b>{fmtTime(order.createdAt)}</b></div>
+      {order.customerName && <div className="t-row"><span>Client</span><span>{order.customerName}</span></div>}
+      <hr />
+      {items.map((i, idx) => (
+        <div key={idx}>
+          <div className="k-item"><span className="k-qty">{i.qty} ×</span><span>{i.name}</span></div>
+          {i.note && <div className="k-note">→ {i.note}</div>}
+        </div>
+      ))}
+      <hr />
+      {order.note && <div className="k-note" style={{ marginLeft: 0 }}>Remarque : {order.note}</div>}
+      <div className="t-row" style={{ fontSize: 10 }}><span>{order.createdBy ? `Pris par ${order.createdBy}` : ''}</span><span>Imprimé {fmtTime(d.printedAt)}</span></div>
+    </div>
+  );
 }
 
 export function Ticket({ d, preview }: { d: TicketData; preview?: boolean }) {

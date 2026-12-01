@@ -17,5 +17,11 @@
   #print-root .t-row { display: flex; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
   #print-root .t-line { margin-bottom: 1.2mm; }
   #print-root .t-total { font-weight: 800; font-size: 13px; }
+  #print-root.kitchen { font-size: 13px; }
+  #print-root.kitchen .k-title { text-align: center; font-weight: 800; font-size: 20px; letter-spacing: 0.14em; }
+  #print-root.kitchen .k-place { text-align: center; font-weight: 800; font-size: 24px; margin: 2mm 0 1mm; }
+  #print-root.kitchen .k-item { display: flex; gap: 6px; font-size: 17px; font-weight: 800; margin: 2mm 0 0.5mm; line-height: 1.2; }
+  #print-root.kitchen .k-qty { min-width: 11mm; font-variant-numeric: tabular-nums; }
+  #print-root.kitchen .k-note { font-size: 13px; font-style: italic; margin: 0 0 1mm 13mm; }
   @page { margin: 0; }
 }

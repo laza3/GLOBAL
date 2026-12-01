@@ -32,6 +32,31 @@ TARIFS DU BILLARD
   - Pour modifier : Parametres > Tarifs > Modifier (un simulateur montre le prix avant d'enregistrer).
     Une modification ne concerne que les NOUVELLES sessions ; chaque changement est inscrit dans l'historique.
 
+TARIFS : HEURE NON DEFINIE OU 30 MINUTES
+  - A chaque partie, le serveur choisit : "Heure non definie" (le client paie le temps joue : 5 000 Ar jusqu'a 30 min,
+    puis 8 000 Ar l'heure, soit 4 000 Ar par demi-heure entamee : 1 h 30 = 12 000 Ar) ou "30 min" (le client annonce une
+    demi-heure : 5 000 Ar chaque demi-heure entamee, 30 min + 30 min = 10 000 Ar).
+  - Sur la table : bouton "Demarrer" (heure non definie) ou "30 min". Le crayon permet de changer de mode en cours de partie.
+  - Reservation : bouton "Heure non definie" a cote des durees (la table reste gardee 2 h pour ce client).
+  - Les prix se changent dans Parametres > Tarifs (un simulateur montre le resultat).
+
+CUISINE ET TICKETS
+  - Apres l'enregistrement d'une commande contenant des PLATS, une fenetre propose "Imprimer pour la cuisine"
+    (ticket sans prix, plats en gros caracteres) et "Ticket client". Remettez le ticket a la cuisine.
+  - Les deux boutons existent aussi sur chaque commande (menu Commandes) pour reimprimer.
+
+INGREDIENTS, RECETTES ET STOCK  (menu "Stock & produits")
+  - Carte : vos plats et boissons avec le cout des ingredients et la marge. Un clic sur "Recette" montre les ingredients
+    et les quantites (0,125 kg de farine...) ; le cout se calcule en direct.
+  - Ingredients : stock, prix d'achat et alerte "bientot epuise" ; bouton "Acheter" sur chaque ligne.
+  - Achats : "Nouvel achat" = tout un achat d'un coup (fournisseur, puis une ligne par produit).
+  - Inventaire : comptez, tapez la quantite, le logiciel corrige le stock (a faire le jour de la mise en service).
+  - Bilan : ce qui est entre, consomme, perdu et ce qui reste, par periode, avec export Excel.
+  - Premiere installation : onglet "Carte" > "Importer depuis Excel" cree d'un coup plats, recettes, ingredients et boissons
+    a partir du fichier Excel de la salle (apercu et points a verifier avant d'enregistrer). Puis faites l'Inventaire.
+  - Tant que le stock n'est pas compte, les produits apparaissent "epuises" et ne peuvent pas etre commandes
+    (reglage : Parametres > Commandes et reservations).
+
 POUR TESTER SANS RISQUE
   Double-cliquez sur   3-Tester-avec-donnees-DEMO.bat
   (donnees fictives ; vos vraies donnees ne sont pas touchees)

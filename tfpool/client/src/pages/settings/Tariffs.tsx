@@ -31,7 +31,7 @@ export function TariffsSection() {
   const togglePromo = useMutation({ mutationFn: (v: { id: number; active: boolean }) => api.post(`/tariffs/promotions/${v.id}/active`, { active: v.active }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['tariffs'] }), onError: (e) => toast.fail(e) });
 
   const def = plans.data?.plans.find((p) => p.isDefault);
-  const unresolved = def && def.extraStepMinutes == null && !def.repeatGrid;
+  const unresolved = def && def.extraStepMinutes == null && !def.repeatGrid && !def.openTime;
 
   return (
     <div className="col" style={{ gap: 16 }}>
@@ -64,7 +64,7 @@ export function TariffsSection() {
                 </div>
                 <div className="chips" style={{ marginTop: 12 }}>
                   {p.tiers.map((t) => <span key={t.upTo} className="chip" style={{ cursor: 'default' }}>≤ {dur(t.upTo)} <b style={{ color: 'var(--text)' }}>{fmtAr(t.price)}</b></span>)}
-                  {p.repeatGrid ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : la grille se répète toutes les {dur(p.tiers[p.tiers.length - 1]?.upTo ?? 60)}</span> : p.extraStepMinutes != null ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : +{fmtAr(p.extraStepPrice ?? 0)} / {dur(p.extraStepMinutes)} entamées</span> : <span className="chip" style={{ cursor: 'default', color: 'var(--warn)' }}>au-delà : non défini (à valider)</span>}
+                  {p.openTime ? <span className="chip active" style={{ cursor: 'default' }}>demi-heure / heure non définie : {fmtAr(Math.round(((p.tiers[p.tiers.length - 1]?.price ?? 0) * (p.tiers[0]?.upTo ?? 30)) / (p.tiers[p.tiers.length - 1]?.upTo ?? 60)))} par demi-heure au tarif horaire</span> : p.repeatGrid ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : la grille se répète toutes les {dur(p.tiers[p.tiers.length - 1]?.upTo ?? 60)}</span> : p.extraStepMinutes != null ? <span className="chip active" style={{ cursor: 'default' }}>au-delà : +{fmtAr(p.extraStepPrice ?? 0)} / {dur(p.extraStepMinutes)} entamées</span> : <span className="chip" style={{ cursor: 'default', color: 'var(--warn)' }}>au-delà : non défini (à valider)</span>}
                 </div>
                 <div className="faint" style={{ fontSize: 12.5, marginTop: 10 }}>
                   {[p.graceMinutes ? `tolérance ${p.graceMinutes} min` : null, p.roundingMode !== 'none' ? `arrondi du temps ${{ up: 'au supérieur', down: 'à l’inférieur', nearest: 'au plus proche' }[p.roundingMode]} (${p.roundingStepMinutes} min)` : null, p.appliesDays ? `jours : ${p.appliesDays.map((d) => DAYS_SHORT[d]).join(' ')}` : null, p.appliesFrom && p.appliesTo ? `de ${p.appliesFrom} à ${p.appliesTo}` : null, p.appliesTableIds ? `${p.appliesTableIds.length} table(s)` : null, p.validFrom || p.validUntil ? `du ${toLocalDate(p.validFrom) || '…'} au ${toLocalDate(p.validUntil) || '…'}` : null].filter(Boolean).join(' · ') || 'Sans arrondi ni tolérance'}
@@ -104,7 +104,7 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
   const [name, setName] = useState(plan?.name ?? '');
   const [description, setDescription] = useState(plan?.description ?? '');
   const [tiers, setTiers] = useState<{ upTo: number | null; price: number | null }[]>(plan?.tiers.map((t) => ({ ...t })) ?? [{ upTo: 30, price: null }, { upTo: 60, price: null }]);
-  const [beyond, setBeyond] = useState<'none' | 'repeat' | 'step'>(plan?.repeatGrid ? 'repeat' : plan?.extraStepMinutes != null ? 'step' : 'none');
+  const [beyond, setBeyond] = useState<'none' | 'repeat' | 'step' | 'open'>(plan?.openTime ? 'open' : plan?.repeatGrid ? 'repeat' : plan?.extraStepMinutes != null ? 'step' : 'none');
   const extra = beyond === 'step';
   const [extraMin, setExtraMin] = useState<number | null>(plan?.extraStepMinutes ?? 30);
   const [extraPrice, setExtraPrice] = useState<number | null>(plan?.extraStepPrice ?? null);
@@ -120,10 +120,11 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
   const [vTo, setVTo] = useState(toLocalDate(plan?.validUntil ?? null));
   const [reason, setReason] = useState('');
   const [simMin, setSimMin] = useState<number | null>(45);
+  const [simMode, setSimMode] = useState<'hourly' | 'block'>('hourly');
 
   const cfg: PricingConfig = useMemo(() => ({
     tiers: tiers.filter((t) => t.upTo && t.price != null).map((t) => ({ upTo: t.upTo!, price: t.price! })),
-    extraStepMinutes: extra ? extraMin : null, extraStepPrice: extra ? extraPrice : null, repeatGrid: beyond === 'repeat',
+    extraStepMinutes: extra ? extraMin : null, extraStepPrice: extra ? extraPrice : null, repeatGrid: beyond === 'repeat', openTime: beyond === 'open',
     roundingMode: rounding, roundingStepMinutes: step ?? 1, graceMinutes: grace ?? 0,
   }), [tiers, extra, beyond, extraMin, extraPrice, rounding, step, grace]);
   const errors = useMemo(() => {
@@ -133,12 +134,12 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
     if ((from && !to) || (!from && to)) e.push("Renseignez l'heure de début ET de fin.");
     return e;
   }, [cfg, tiers, name, from, to]);
-  const sim = simMin != null ? computeSessionPrice(cfg, simMin * 60_000) : null;
+  const sim = simMin != null ? computeSessionPrice({ ...cfg, sessionMode: simMode }, simMin * 60_000) : null;
 
   const save = useMutation({
     mutationFn: () => {
       const body = {
-        name: name.trim(), description: description.trim() || null, priority: priority ?? 0, tiers: cfg.tiers, extraStepMinutes: cfg.extraStepMinutes, extraStepPrice: cfg.extraStepPrice, repeatGrid: !!cfg.repeatGrid,
+        name: name.trim(), description: description.trim() || null, priority: priority ?? 0, tiers: cfg.tiers, extraStepMinutes: cfg.extraStepMinutes, extraStepPrice: cfg.extraStepPrice, repeatGrid: !!cfg.repeatGrid, openTime: !!cfg.openTime,
         roundingMode: rounding, roundingStepMinutes: step ?? 1, graceMinutes: grace ?? 0,
         appliesTableIds: special && tableIds.length ? tableIds : null, appliesDays: special && days.length ? days : null,
         appliesFrom: special && from ? from : null, appliesTo: special && to ? to : null, validFrom: special ? fromLocalDate(vFrom) : null, validUntil: special ? fromLocalDate(vTo, true) : null, reason: reason.trim() || null,
@@ -174,11 +175,24 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
         <div className="col" style={{ gap: 10 }}>
           <Field label="Au-delà de la dernière tranche">
             <Select value={beyond} onChange={(e) => setBeyond(e.target.value as typeof beyond)}>
+              <option value="open">Demi-heure / heure non définie (recommandé pour TF POOL)</option>
               <option value="repeat">Répéter la grille (tranches complètes, puis le reste selon la grille)</option>
               <option value="step">Ajouter un prix par palier de minutes entamé</option>
               <option value="none">Aucune règle : montant à valider par un responsable</option>
             </Select>
           </Field>
+          {beyond === 'open' && (() => {
+            const first = cfg.tiers[0]; const last = cfg.tiers[cfg.tiers.length - 1];
+            const ok = cfg.tiers.length >= 2 && first && last;
+            const ex = (m: number, mode: 'hourly' | 'block') => `${dur(m)} = ${fmtAr(computeSessionPrice({ ...cfg, sessionMode: mode }, m * 60_000).amount)}`;
+            return (
+              <div className="col" style={{ gap: 6 }}>
+                <div className="faint" style={{ fontSize: 13 }}>Le serveur choisit, à chaque partie : <b>« Heure non définie »</b> (le client paie le temps joué) ou <b>« 30 minutes »</b> (le client annonce une demi-heure). Il faut deux tranches : la demi-heure et l’heure.</div>
+                {ok && <div className="faint" style={{ fontSize: 13 }}>• Heure non définie : {first!.price.toLocaleString('fr-FR')} Ar jusqu’à {first!.upTo} min, puis {last!.price.toLocaleString('fr-FR')} Ar l’heure ({Math.round(last!.price * first!.upTo / last!.upTo).toLocaleString('fr-FR')} Ar par demi-heure entamée) — {[first!.upTo * 3, last!.upTo * 2, first!.upTo * 5].map((m) => ex(m, 'hourly')).join(' · ')}.</div>}
+                {ok && <div className="faint" style={{ fontSize: 13 }}>• 30 minutes : {first!.price.toLocaleString('fr-FR')} Ar chaque demi-heure entamée — {[first!.upTo, first!.upTo * 2, first!.upTo * 3].map((m) => ex(m, 'block')).join(' · ')}.</div>}
+              </div>
+            );
+          })()}
           {beyond === 'repeat' && (
             <div className="faint" style={{ fontSize: 13 }}>
               Chaque tranche complète de {cfg.tiers.length ? dur(Math.max(...cfg.tiers.map((x) => x.upTo))) : '…'} vaut le prix de la dernière tranche, et la durée restante est facturée avec la grille.
@@ -221,7 +235,7 @@ function PlanModal({ plan, onClose }: { plan: Plan | null; onClose: () => void }
         <div className="card" style={{ background: 'var(--surface-2)', padding: 16 }}>
           <div className="row between" style={{ flexWrap: 'wrap', gap: 12 }}>
             <div><div className="label">Simulateur</div><div className="faint" style={{ fontSize: 12 }}>Testez votre grille avant d’enregistrer</div></div>
-            <div className="row gap-8"><div style={{ width: 130 }}><NumberInput value={simMin} onChange={setSimMin} suffix="min" /></div><span className="muted">→</span>{sim && <b className="tnum" style={{ fontSize: 20, color: sim.needsReview ? 'var(--warn)' : 'var(--brand-text)' }}>{fmtAr(sim.amount)}</b>}</div>
+            <div className="row gap-8">{beyond === 'open' && <Segmented value={simMode} onChange={setSimMode} options={[{ value: 'hourly', label: 'Heure non définie' }, { value: 'block', label: '30 min' }]} />}<div style={{ width: 130 }}><NumberInput value={simMin} onChange={setSimMin} suffix="min" /></div><span className="muted">→</span>{sim && <b className="tnum" style={{ fontSize: 20, color: sim.needsReview ? 'var(--warn)' : 'var(--brand-text)' }}>{fmtAr(sim.amount)}</b>}</div>
           </div>
           {sim && <div className="faint" style={{ fontSize: 12.5, marginTop: 6 }}>{sim.label}</div>}
         </div>

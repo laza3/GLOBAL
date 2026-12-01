@@ -154,6 +154,19 @@ describe('Phase 8 — facturation demi-heure / heure non définie, réservations
       assert.ok((await admin().get('/activity?action=order.kitchen_ticket')).body.items.length >= 1);
     });
 
+    it('commande complétée : le ticket cuisine peut se limiter aux articles ajoutés', async () => {
+      const o = await employee.post('/orders', { loungeTableId: 8, items: [{ productId: food, qty: 1 }] });
+      const more = await employee.post(`/orders/${o.body.order.id}/items`, { items: [{ productId: food, qty: 2 }] });
+      assert.equal(more.status, 200);
+      const ids = (more.body.order.items as any[]).map((i) => i.id);
+      assert.equal(ids.length, 2);
+      const all = await employee.get(`/orders/${o.body.order.id}/kitchen-ticket`);
+      assert.deepEqual(all.body.items.map((i: any) => i.qty), [1, 2]);
+      const onlyNew = await employee.get(`/orders/${o.body.order.id}/kitchen-ticket?items=${ids[1]}`);
+      assert.deepEqual(onlyNew.body.items.map((i: any) => i.qty), [2]);
+      assert.equal((await employee.get(`/orders/${o.body.order.id}/kitchen-ticket?items=99999`)).status, 409);
+    });
+
     it('commande sans plat ou annulée : refusée avec un message clair', async () => {
       const d = await employee.post('/orders', { loungeTableId: 5, items: [{ productId: drink, qty: 1 }] });
       const r = await employee.get(`/orders/${d.body.order.id}/kitchen-ticket`);

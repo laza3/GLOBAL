@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { Button, Empty, Field, Input, Modal, Segmented, Skeleton } from '@/components/ui';
 import { CustomerPicker, emptyPicker, type PickerValue } from '@/components/CustomerPicker';
 import { useToast } from '@/components/toast';
+import { announceOrderSaved } from '@/components/OrderSaved';
 import { fmtAr } from '@/lib/format';
 import '@/styles/orders.css';
 
@@ -71,6 +72,7 @@ export function OrderComposer({ ctx, open, onClose, appendTo, onCreated }: { ctx
       });
     },
     onSuccess: (r) => {
+      announceOrderSaved(r.order, appendTo ? r.order.items.filter((i) => !appendTo.items.some((o) => o.id === i.id)).map((i) => i.id) : null);
       toast.success(appendTo ? `Articles ajoutés à ${appendTo.number}` : `Commande ${r.order.number} envoyée`, `${count} article${count > 1 ? 's' : ''} · ${fmtAr(total)} — ${ctxLabel(ctx)}`);
       void qc.invalidateQueries();
       onClose();

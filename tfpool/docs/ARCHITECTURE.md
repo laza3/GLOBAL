@@ -118,7 +118,7 @@ ouvre un assistant de création du compte gérant.
 
 | # | Décision prise par défaut | Où la changer |
 |---|---|---|
-| 1 | **Au-delà de 1 h : la grille se répète** (règle indiquée par TF POOL) : heures pleines à 8 000 Ar, le reste facturé selon la grille (≤ 30 min = 5 000 Ar, sinon 8 000 Ar) → 1 h 30 = 13 000, 2 h = 16 000, 2 h 30 = 21 000. **À confirmer par le propriétaire.** Désactivable ; sans règle, la session est signalée « tarif à valider ». | Paramètres → Tarifs |
+| 1 | **Tarif « demi-heure / heure non définie »** (règle indiquée par le gérant) : heure non définie = 5 000 Ar jusqu'à 30 min puis 8 000 Ar l'heure par demi-heure entamée (4 000 Ar) ; 30 min annoncées = 5 000 Ar par demi-heure entamée. Ancien mode « répéter la grille » et « minutes supplémentaires » toujours disponibles. **À confirmer par le propriétaire.** | Paramètres → Tarifs |
 | 2 | Début de la journée comptable : **00:00** (utile si la salle ferme après minuit). | Paramètres → Établissement |
 | 3 | Le stock est décrémenté **à la création de la commande** (restitué à l'identique si annulée). Refus des produits épuisés, désactivable. | Paramètres → Commandes & réservations |
 | 4 | Le prix d'achat d'un produit = **dernier prix d'achat** saisi à l'entrée de stock. | — |
@@ -131,3 +131,12 @@ ouvre un assistant de création du compte gérant.
 | 11 | Inscription à un tournoi (frais) : **facture de tournoi** à encaisser en caisse ; revenus classés « Autres ». | Tournois |
 | 12 | Bénéfice estimé = CA − coût des marchandises − dépenses d'exploitation ; trésorerie = encaissements − dépenses − achats de stock. | Finances (définitions affichées) |
 | 13 | Employé : pas d'inscription de joueurs aux tournois ni de catalogue par défaut (permissions configurables). | Employés → Rôles |
+
+## 10. Ingrédients, recettes, achats, inventaire, import Excel (v1.2.0)
+
+* Les **ingrédients** sont des produits `kind = ingredient` (non vendus, toujours suivis en stock) ; une **recette** = lignes `product_components` (ingrédient, quantité **décimale** par portion). Chaque vente retire les ingrédients ; l'annulation les restitue à l'identique.
+* Quantités de stock à **6 décimales** (`roundQty`) : une recette peut demander 0,00375 kg ; le contrôle d'intégrité `/stock/verify` compare le solde à la somme des mouvements.
+* **Achat en une saisie** (`POST /stock/purchases`, atomique : toutes les lignes ou aucune) ; le dernier prix d'achat alimente le coût des recettes. **Inventaire** (`POST /stock/inventory`) : on envoie les quantités comptées, seuls les écarts créent un mouvement `adjustment`.
+* **Bilan** (`GET /stock/report?from&to`, export Excel) : stock début, entrées, consommé (ventes − annulations), pertes, ajustements, stock fin ; plus les plats vendus avec coût et marge.
+* **Import Excel** (`POST /catalog/import/preview` puis `/apply`) : lecture des valeurs de cellules uniquement (aucune macro). L'aperçu n'écrit rien ; l'enregistrement est transactionnel et ne modifie jamais un produit existant (relançable sans doublon). Les données du client ne sont **jamais** dans le dépôt ni dans les paquets : l'import se fait chez le gérant.
+* **Ticket cuisine** : `GET /orders/:id/kitchen-ticket[?items=ids]` (plats de catégorie « restauration » seulement, sans prix) ; impression navigateur 58/80 mm comme le ticket de paiement.
