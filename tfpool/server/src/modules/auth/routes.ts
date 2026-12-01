@@ -1,6 +1,6 @@
 import { Router, type Request } from 'express';
 import { getDb, tx } from '../../db/connection';
-import { config } from '../../config';
+import { APP_VERSION, config } from '../../config';
 import { AppError, badRequest, unauthorized } from '../../lib/errors';
 import { body, z, zReq } from '../../lib/validate';
 import { logActivity } from '../../lib/activity';
@@ -25,7 +25,7 @@ export const needsSetup = () => (getDb().prepare('SELECT COUNT(*) AS n FROM user
 /** Infos publiques (écran de connexion) : jamais de donnée sensible. */
 authRouter.get('/public-info', (_req, res) => {
   const s = getAllSettings();
-  res.json({ name: s.business.name, tagline: s.business.tagline, needsSetup: needsSetup() });
+  res.json({ name: s.business.name, tagline: s.business.tagline, needsSetup: needsSetup(), version: APP_VERSION });
 });
 
 const setupSchema = z.object({

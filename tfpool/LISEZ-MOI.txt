@@ -70,9 +70,16 @@ SAUVEGARDES
 VOTRE ACCES A DISTANCE (depuis votre telephone ou un autre ordinateur)
   Voir le fichier ACCES-A-DISTANCE.txt (reseau prive Tailscale : rien n'est expose sur Internet).
 
-MISE A JOUR DU LOGICIEL (quand on vous fournit une nouvelle version)
-  Faites d'abord une sauvegarde (Parametres > Sauvegardes). Arretez le logiciel (Ctrl+C). Remplacez tout le
-  contenu de C:\TFPOOL par celui de la nouvelle version SAUF le dossier "data", qui doit rester en place.
-  Relancez 2-Demarrer-TFPOOL.bat : vos donnees sont conservees.
+MISE A JOUR DU LOGICIEL (quand votre prestataire vous envoie un petit fichier)
+  Le fichier s'appelle "TFPOOL-mise-a-jour-vX.Y.Z.zip" (environ 2 Mo) et contient son propre mode d'emploi
+  (LISEZ-MOI-MISE-A-JOUR.txt). En resume :
+  1. Clic droit sur le ZIP > "Extraire tout", puis double-clic sur   APPLIQUER-LA-MISE-A-JOUR.bat
+  2. L'outil SAUVEGARDE vos donnees, met le logiciel a jour et verifie le resultat. Vos donnees, comptes,
+     reglages et sauvegardes sont CONSERVES (le dossier "data" n'est jamais touche).
+     Si un probleme survient, il revient tout seul a l'ancienne version.
+  3. Relancez TF POOL. Apres coup, 6-Annuler-derniere-mise-a-jour.bat permet de revenir en arriere.
+  Le numero de version est affiche en bas du menu de gauche dans TF POOL.
+  (Si l'outil indique qu'il faut le "paquet complet", demandez le ZIP "TFPOOL-installation" a votre prestataire :
+   arretez TF POOL, extrayez-le dans C:\ en choisissant "Remplacer" ; le dossier "data" n'est pas dans le ZIP, donc conserve.)
 
 DOCUMENTATION COMPLETE : README.md, docs\ARCHITECTURE.md, docs\OFFLINE.md

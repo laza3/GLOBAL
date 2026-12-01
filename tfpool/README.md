@@ -41,6 +41,12 @@ et se connecte avec **son compte gérant** (le compte Tailscale est le sien, pas
 `X-Forwarded-Host` est pris en compte pour la garde anti-CSRF). L'application peut alors s'installer sur l'écran d'accueil (PWA).
 Cela expose l'écran de connexion sur Internet : verrouillage après 5 échecs, mais **ne partagez jamais une adresse sans HTTPS**.
 
+## Mises à jour (sans perdre les données)
+Une mise à jour est un **petit ZIP (~2 Mo)** : le propriétaire l'extrait et double-clique sur `APPLIQUER-LA-MISE-A-JOUR.bat`.
+L'outil sauvegarde la base, garde l'ancienne version de côté, remplace le logiciel (le dossier `data` n'est jamais touché), contrôle le résultat et
+revient tout seul en arrière en cas de problème (`6-Annuler-derniere-mise-a-jour.bat` pour revenir en arrière après coup).
+Fabrication et règles : [`docs/MISES-A-JOUR.md`](docs/MISES-A-JOUR.md) · historique : [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Variables d'environnement (facultatives)
 
 | Variable | Défaut | Rôle |

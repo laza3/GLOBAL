@@ -14,6 +14,16 @@ const guessRoot = () => {
 };
 
 export const ROOT_DIR = process.env.TFPOOL_ROOT ?? guessRoot();
+
+/** Version du logiciel : lue dans package.json du dossier installé (change à chaque mise à jour). */
+function readVersion(): string {
+  try {
+    return String((JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')) as { version?: string }).version ?? '0.0.0');
+  } catch {
+    return '0.0.0';
+  }
+}
+export const APP_VERSION = readVersion();
 export const DATA_DIR = path.resolve(process.env.TFPOOL_DATA_DIR ?? path.join(ROOT_DIR, 'data'));
 
 export const config = {

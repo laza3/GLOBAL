@@ -1,0 +1,26 @@
+TF POOL - MISE A JOUR vers la version {{VERSION}}
+=================================================
+
+Cette mise a jour remplace le logiciel par une version plus recente.
+VOS DONNEES NE SONT PAS TOUCHEES : comptes, clients, caisse, stock, tarifs, reglages et sauvegardes restent en place.
+
+COMMENT L'INSTALLER (environ 2 minutes)
+  Choisissez un moment calme : TF POOL est ferme pendant environ une minute.
+  1. Clic droit sur le fichier ZIP > "Extraire tout" (n'ouvrez pas les fichiers directement depuis le ZIP).
+  2. Ouvrez le dossier obtenu et double-cliquez sur   APPLIQUER-LA-MISE-A-JOUR.bat
+     (si Windows affiche "a protege votre ordinateur" : Informations complementaires > Executer quand meme)
+  3. Suivez les messages dans la fenetre noire. Si TF POOL est ouvert, il demande de le fermer
+     (Ctrl+C dans la fenetre noire de TF POOL), puis vous appuyez sur Entree.
+  4. Quand c'est ecrit "Mise a jour terminee", relancez TF POOL (2-Demarrer-TFPOOL.bat).
+  5. Vous pouvez ensuite supprimer le ZIP et le dossier extrait.
+
+CE QUI SE PASSE
+  - Une SAUVEGARDE de vos donnees est faite avant toute modification (dossier data\backups).
+  - L'ancienne version est gardee de cote. Si quelque chose ne va pas, TF POOL revient seul a l'ancienne version.
+  - Apres coup, 6-Annuler-derniere-mise-a-jour.bat permet aussi de revenir en arriere.
+  - Un journal est tenu dans data\historique-mises-a-jour.txt.
+
+NOUVEAUTES DE LA VERSION {{VERSION}}
+{{NOTES}}
+
+Le numero de version est affiche en bas du menu de gauche dans TF POOL.

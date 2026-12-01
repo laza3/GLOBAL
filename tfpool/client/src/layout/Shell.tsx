@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Ellipsis, LogOut, Moon, Sun, WifiOff } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '@/auth/AuthContext';
+import { usePublicInfo } from '@/pages/Auth';
 import { useRealtime } from '@/lib/realtime';
 import { Button, Modal } from '@/components/ui';
 import { cap, fmtDateLong, initials, relTime } from '@/lib/format';
@@ -49,6 +50,7 @@ export function Shell() {
   const [more, setMore] = useState(false);
   const counts = useBadgeCounts();
 
+  const info = usePublicInfo();
   const items = useMemo(() => NAV.filter((n) => n.ready && can(...n.perms)), [can]);
   const groups = useMemo(() => (['Exploitation', 'Gestion', 'Administration'] as const).map((g) => ({ g, items: items.filter((i) => i.group === g) })).filter((x) => x.items.length), [items]);
   const current = items.find((i) => (i.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(i.to)));
@@ -82,6 +84,7 @@ export function Shell() {
           ))}
         </nav>
         <div className="sb-foot">
+          {info.data?.version && <div className="faint" style={{ fontSize: 11.5, padding: '0 6px 8px', letterSpacing: '0.02em' }}>TF POOL · version {info.data.version}</div>}
           <div className="user-card">
             <div className="avatar brand">{initials(me.user.displayName)}</div>
             <div className="u-text grow">

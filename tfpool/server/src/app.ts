@@ -4,7 +4,7 @@ import compression from 'compression';
 import path from 'node:path';
 import fs from 'node:fs';
 import { ZodError } from 'zod';
-import { config } from './config';
+import { APP_VERSION, config } from './config';
 import { AppError } from './lib/errors';
 import { formatZod } from './lib/validate';
 import { csrfGuard, loadUser, requireAuth } from './auth/middleware';
@@ -61,7 +61,7 @@ export function createApp() {
   api.use(csrfGuard);
   api.get('/health', (_req, res) => {
     const ok = getDb().prepare('SELECT 1 AS ok').get() as { ok: number };
-    res.json({ ok: ok.ok === 1, time: Date.now(), version: '1.0.0' });
+    res.json({ ok: ok.ok === 1, time: Date.now(), version: APP_VERSION });
   });
   api.get('/brand/logo', serveLogo);
   api.get('/stream', requireAuth, sseHandler);

@@ -7,3 +7,5 @@ data/
 *.db-shm
 .env
 .DS_Store
+release/
+_ancienne-version/

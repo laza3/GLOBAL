@@ -10,6 +10,7 @@ export interface PublicInfo {
   name: string;
   tagline: string;
   needsSetup: boolean;
+  version?: string;
 }
 
 function AuthFrame({ title, subtitle, children, hero }: { title: string; subtitle: string; children: ReactNode; hero?: { title: string; text: string } }) {
