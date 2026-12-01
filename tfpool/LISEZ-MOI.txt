@@ -1,0 +1,33 @@
+TF POOL - LOGICIEL DE GESTION
+=============================
+
+POUR INSTALLER (une seule fois, sur le PC PRINCIPAL de la salle)
+  1. Double-cliquez sur   1-Installer-TFPOOL.bat
+     (si Node.js manque, le fichier vous guide ; il faut Internet une fois)
+  2. Quand c'est termine, double-cliquez sur   2-Demarrer-TFPOOL.bat
+  3. Le navigateur s'ouvre sur http://localhost:3000
+     Au PREMIER lancement : creez le compte du gerant (choisissez un mot de passe solide).
+
+POUR TESTER SANS RISQUE
+  Double-cliquez sur   3-Tester-avec-donnees-DEMO.bat
+  (donnees fictives ; vos vraies donnees ne sont pas touchees)
+
+AU QUOTIDIEN
+  - Chaque matin : double-clic sur 2-Demarrer-TFPOOL.bat (ou le raccourci "TF POOL" du Bureau).
+  - NE FERMEZ PAS la fenetre noire pendant que la salle travaille.
+  - Pour arreter : Ctrl+C dans la fenetre noire (une sauvegarde de securite est faite).
+  - Les donnees sont dans le dossier "data". Ne le supprimez jamais. Copiez-le regulierement sur une cle USB.
+
+IMPORTANT : UNE SEULE COPIE ACTIVE
+  Les donnees de la salle vivent sur UN SEUL PC (le PC principal).
+  Le responsable, les tablettes et les autres PC n'installent rien : ils ouvrent dans leur
+  navigateur l'adresse du PC principal, par exemple  http://192.168.1.20:3000
+  (sur le PC principal, tapez "ipconfig" dans une fenetre cmd et lisez "Adresse IPv4").
+  Si Windows demande d'autoriser le pare-feu, cliquez sur "Autoriser".
+  Une copie installee sur un autre PC aurait SA PROPRE base de donnees, vide : ne l'utilisez que pour tester.
+
+AUTRES POINTS
+  - Les sauvegardes automatiques se font toutes les 6 heures dans data\backups.
+    Configurez aussi une copie sur un AUTRE disque : Parametres > Sauvegardes.
+  - Consultation a distance par le gerant (telephone) : voir README.md (tunnel HTTPS).
+  - Documentation complete : README.md, docs\ARCHITECTURE.md, docs\OFFLINE.md
