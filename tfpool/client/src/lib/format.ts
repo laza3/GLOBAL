@@ -60,3 +60,6 @@ export const msToLocal = (ms: number) => {
   const iso = new Date(ms + TZ_OFFSET_MIN * 60_000).toISOString();
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 };
+
+/** Quantité de stock : jusqu'à 5 décimales utiles (0,00375), sans zéros inutiles. */
+export const fmtQty = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 5 }).format(n));

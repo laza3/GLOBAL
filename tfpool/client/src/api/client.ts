@@ -47,7 +47,21 @@ async function request<T>(method: Method, path: string, body?: unknown, signal?:
   return data as T;
 }
 
+/** Envoie un fichier tel quel (corps binaire) : utilisé pour importer le classeur Excel. */
+async function upload<T>(path: string, file: Blob): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch('/api' + path, { method: 'POST', credentials: 'same-origin', headers: { 'X-TF-Client': '1', 'Content-Type': 'application/octet-stream' }, body: file });
+  } catch {
+    throw new ApiError(0, 'network', 'Connexion au serveur impossible. Vérifiez le réseau : rien n’a été enregistré.');
+  }
+  const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+  if (!res.ok) throw new ApiError(res.status, data?.error?.code ?? 'error', data?.error?.message ?? `Erreur ${res.status}`);
+  return data as T;
+}
+
 export const api = {
+  upload,
   get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
   post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
   put: <T>(path: string, body: unknown = {}) => request<T>('PUT', path, body),

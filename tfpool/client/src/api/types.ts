@@ -256,7 +256,9 @@ export interface Product {
   supplierName: string | null;
   isActive: boolean;
   notes: string | null;
-  components: { componentId: number; name: string; qty: number; unit: string }[];
+  components: { componentId: number; name: string; qty: number; unit: string; purchasePrice: number | null }[];
+  /** Au moins un ingrédient de la recette n'a pas de prix : le coût affiché est incomplet. */
+  missingPrice: boolean;
 }
 
 export interface Supplier {

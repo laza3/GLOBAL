@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
@@ -85,6 +85,37 @@ export function NumberInput({ value, onChange, min = 0, max, suffix, className, 
   ) : (
     el
   );
+}
+
+/** Nombre à virgule (0,125 — la virgule ou le point sont acceptés). Contrairement à NumberInput, accepte les décimales. */
+export function DecimalInput({ value, onChange, min = 0, max, suffix, className, ...p }: { value: number | null; onChange: (v: number | null) => void; min?: number; max?: number; suffix?: string; className?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'min' | 'max'>) {
+  const id = useContext(FieldCtx);
+  const parse = (s: string): number | null => {
+    const t = s.replace(',', '.');
+    if (t === '' || t === '.') return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+  };
+  const show = (v: number | null) => (v == null ? '' : String(v).replace('.', ','));
+  const [text, setText] = useState(show(value));
+  useEffect(() => { if (parse(text) !== value) setText(show(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const el = (
+    <input
+      id={id}
+      inputMode="decimal"
+      className={clsx('input', 'num', className)}
+      value={text}
+      onChange={(e) => {
+        const raw = e.target.value.replace(/[^\d.,]/g, '').replace(/([.,]).*?[.,]/g, '$1'); // un seul séparateur
+        setText(raw);
+        let n = parse(raw);
+        if (n != null) { if (max !== undefined) n = Math.min(n, max); n = Math.max(min, n); }
+        onChange(n);
+      }}
+      {...p}
+    />
+  );
+  return suffix ? (<div className="input-suffix">{el}<span className="suffix">{suffix}</span></div>) : el;
 }
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean }) {
