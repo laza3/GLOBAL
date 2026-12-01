@@ -125,6 +125,10 @@ describe('Phase 6 — sauvegardes, temps réel, sécurité HTTP, intégrité', (
     assert.equal((await admin().post('/payments', { invoiceId: 'x', methodId: 1, amount: -5, idempotencyKey: 'k' })).status, 422);
     // un montant décimal n'entre jamais dans la caisse (Ariary entiers)
     assert.equal((await cashier.post('/payments', { invoiceId: 1, methodId: 1, amount: 100.5, idempotencyKey: 'dec-key-0001' })).status, 422);
+    // anti-CSRF : un X-Forwarded-Host forgé n'est pas cru hors tunnel déclaré (TFPOOL_TRUST_PROXY) ; l'hôte réel fait foi
+    const csrf = (headers: Record<string, string>) => fetch(`${env.baseUrl}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-tf-client': '1', ...headers }, body: JSON.stringify({ username: 'nobody', password: 'x' }) });
+    assert.equal((await csrf({ origin: 'https://evil.example', 'x-forwarded-host': 'evil.example' })).status, 403);
+    assert.notEqual((await csrf({ origin: env.baseUrl })).status, 403, 'même origine : jamais bloquée par la garde CSRF');
     // jeton de session falsifié
     const forged = env.newClient();
     forged.cookie = 'tfpool_sid=' + 'A'.repeat(43);

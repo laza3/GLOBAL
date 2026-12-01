@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { forbidden, unauthorized, AppError } from '../lib/errors';
 import { COOKIE_NAME, readCookie, resolveSession } from './sessions';
 import type { PermissionKey } from '@shared/permissions';
+import { config } from '../config';
 
 /** Charge l'utilisateur courant (si connecté). N'échoue jamais : voir requireAuth. */
 export function loadUser(req: Request, _res: Response, next: NextFunction) {
@@ -41,7 +42,9 @@ export function csrfGuard(req: Request, _res: Response, next: NextFunction) {
   if (origin) {
     try {
       const o = new URL(origin);
-      const host = req.get('x-forwarded-host') ?? req.get('host');
+      // X-Forwarded-Host n'est crédible que derrière un tunnel/proxy déclaré (TFPOOL_TRUST_PROXY=1) ; sinon un client pourrait le forger.
+      const fwd = config.trustProxy ? req.get('x-forwarded-host')?.split(',')[0]?.trim() : undefined;
+      const host = fwd || req.get('host');
       if (host && o.host !== host) return next(new AppError(403, 'csrf', 'Origine de la requête non autorisée.'));
     } catch {
       return next(new AppError(403, 'csrf', 'Origine invalide.'));

@@ -44,5 +44,5 @@ COUPURE DE COURANT / PAS D'INTERNET
 AUTRES POINTS
   - Les sauvegardes automatiques se font toutes les 6 heures dans data\backups.
     Configurez aussi une copie sur un AUTRE disque : Parametres > Sauvegardes.
-  - Consultation a distance par le gerant (telephone) : voir README.md (tunnel HTTPS).
+  - Consultation a distance par le responsable (telephone) : voir ACCES-A-DISTANCE.txt (reseau prive Tailscale).
   - Documentation complete : README.md, docs\ARCHITECTURE.md, docs\OFFLINE.md
