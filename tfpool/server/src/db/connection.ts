@@ -11,7 +11,9 @@ export function openDatabase(file = config.dbFile): DB {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new Database(file);
   db.pragma('journal_mode = WAL');
-  db.pragma('synchronous = NORMAL'); // WAL + NORMAL : durable après crash applicatif, très rapide
+  // FULL : chaque transaction validée (paiement, fin de session…) est écrite sur le disque AVANT d'être confirmée,
+  // donc elle survit à une coupure de courant brutale (NORMAL pouvait perdre les dernières secondes). Coût négligeable ici.
+  db.pragma('synchronous = FULL');
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
   return db;

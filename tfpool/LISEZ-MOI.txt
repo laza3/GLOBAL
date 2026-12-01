@@ -30,6 +30,17 @@ IMPORTANT : UNE SEULE COPIE ACTIVE
   Si Windows demande d'autoriser le pare-feu, cliquez sur "Autoriser".
   Une copie installee sur un autre PC aurait SA PROPRE base de donnees, vide : ne l'utilisez que pour tester.
 
+COUPURE DE COURANT / PAS D'INTERNET
+  - Le logiciel NE NECESSITE PAS Internet pour travailler dans la salle : il tourne sur le PC principal.
+  - Une coupure de courant eteint le PC, donc le logiciel s'arrete. Au retour du courant : rallumez le PC
+    et double-cliquez sur 2-Demarrer-TFPOOL.bat. Tout ce qui etait deja enregistre (paiements, sessions,
+    commandes...) est conserve ; chaque operation est ecrite sur le disque avant d'etre confirmee.
+  - Les chronometres des sessions en cours continuent de compter pendant la coupure (ils sont calcules depuis
+    l'heure de debut). Verifiez-les et corrigez le montant a la cloture si necessaire (droit reserve au gerant).
+  - Conseil : un ONDULEUR pour le PC et la box (ou un PC portable, qui a sa batterie) evite de perdre le travail en cours.
+  - Sans Internet, les tablettes et le PC de la salle continuent de fonctionner (reseau local). Seul l'acces a distance
+    du responsable (hors de la salle) a besoin d'Internet.
+
 AUTRES POINTS
   - Les sauvegardes automatiques se font toutes les 6 heures dans data\backups.
     Configurez aussi une copie sur un AUTRE disque : Parametres > Sauvegardes.
