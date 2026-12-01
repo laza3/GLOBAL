@@ -1,16 +1,27 @@
-TF POOL - LOGICIEL DE GESTION
-=============================
+TF POOL - LOGICIEL DE GESTION DE LA SALLE
+=========================================
+Ce logiciel est destine au GERANT (proprietaire) de la salle de billard TF POOL.
 
 POUR INSTALLER (une seule fois, sur le PC PRINCIPAL de la salle)
-  0. Si une ancienne tentative d'installation existe (dossier TFPOOL qui a affiche des erreurs),
-     SUPPRIMEZ-LE d'abord, puis decompressez le nouveau ZIP dans un dossier neuf (ex. le Bureau).
-  1. Installez Node.js (version 22 ou plus recente) depuis https://nodejs.org - une seule fois.
-  2. Double-cliquez sur   1-Installer-TFPOOL.bat
+  Le PC principal est celui qui reste dans la salle et allume pendant les heures d'ouverture.
+  1. Installez Node.js (version 22 ou plus recente) - une seule fois. L'installateur est sur la cle USB,
+     ou sur https://nodejs.org. Redemarrez ensuite le PC.
+  2. Decompressez le ZIP dans C:\  (vous obtenez le dossier C:\TFPOOL).
+     - Evitez le Bureau : OneDrive peut y copier les donnees et les abimer.
+     - Astuce : clic droit sur le ZIP > Proprietes > cochez "Debloquer" > OK, AVANT de decompresser.
+  3. Double-cliquez sur   1-Installer-TFPOOL.bat
      (il verifie tout et cree un raccourci "TF POOL" sur le Bureau ; aucun Internet requis,
       les composants sont deja dans le dossier)
-  3. Quand c'est termine, double-cliquez sur   2-Demarrer-TFPOOL.bat
-  4. Le navigateur s'ouvre sur http://localhost:3000
-     Au PREMIER lancement : creez le compte du gerant (choisissez un mot de passe solide).
+  4. Quand c'est termine, double-cliquez sur   2-Demarrer-TFPOOL.bat
+  5. Le navigateur s'ouvre sur http://localhost:3000
+     Au PREMIER lancement : creez VOTRE compte gerant et choisissez VOTRE mot de passe (solide).
+     Notez-le en lieu sur : il n'existe pas de mot de passe de secours.
+
+COMPTES DU PERSONNEL
+  Connecte en gerant : menu "Employes" > "Nouveau compte". Choisissez un role (Caissier, Employe, ou un role
+  que vous creez dans l'onglet "Roles et permissions") et un mot de passe temporaire : la personne en choisit
+  un nouveau a sa premiere connexion. Chaque action est inscrite a son nom dans le "Journal d'activite".
+  Un compte desactive est deconnecte immediatement.
 
 POUR TESTER SANS RISQUE
   Double-cliquez sur   3-Tester-avec-donnees-DEMO.bat
@@ -20,11 +31,12 @@ AU QUOTIDIEN
   - Chaque matin : double-clic sur 2-Demarrer-TFPOOL.bat (ou le raccourci "TF POOL" du Bureau).
   - NE FERMEZ PAS la fenetre noire pendant que la salle travaille.
   - Pour arreter : Ctrl+C dans la fenetre noire (une sauvegarde de securite est faite).
-  - Les donnees sont dans le dossier "data". Ne le supprimez jamais. Copiez-le regulierement sur une cle USB.
+  - Les donnees sont dans le dossier "data" (C:\TFPOOL\data). Ne le supprimez jamais.
+    Copiez-le regulierement sur une cle USB.
 
 IMPORTANT : UNE SEULE COPIE ACTIVE
   Les donnees de la salle vivent sur UN SEUL PC (le PC principal).
-  Le responsable, les tablettes et les autres PC n'installent rien : ils ouvrent dans leur
+  Les tablettes, les autres PC et le telephone n'installent rien : ils ouvrent dans leur
   navigateur l'adresse du PC principal, par exemple  http://192.168.1.20:3000
   (sur le PC principal, tapez "ipconfig" dans une fenetre cmd et lisez "Adresse IPv4").
   Si Windows demande d'autoriser le pare-feu, cliquez sur "Autoriser".
@@ -36,13 +48,23 @@ COUPURE DE COURANT / PAS D'INTERNET
     et double-cliquez sur 2-Demarrer-TFPOOL.bat. Tout ce qui etait deja enregistre (paiements, sessions,
     commandes...) est conserve ; chaque operation est ecrite sur le disque avant d'etre confirmee.
   - Les chronometres des sessions en cours continuent de compter pendant la coupure (ils sont calcules depuis
-    l'heure de debut). Verifiez-les et corrigez le montant a la cloture si necessaire (droit reserve au gerant).
+    l'heure de debut). Verifiez-les et corrigez le montant a la cloture si necessaire (droit du gerant).
   - Conseil : un ONDULEUR pour le PC et la box (ou un PC portable, qui a sa batterie) evite de perdre le travail en cours.
-  - Sans Internet, les tablettes et le PC de la salle continuent de fonctionner (reseau local). Seul l'acces a distance
-    du responsable (hors de la salle) a besoin d'Internet.
+  - Sans Internet, les tablettes et le PC de la salle continuent de fonctionner (reseau local). Seul votre acces
+    a distance (hors de la salle) a besoin d'Internet.
 
-AUTRES POINTS
+SAUVEGARDES
   - Les sauvegardes automatiques se font toutes les 6 heures dans data\backups.
-    Configurez aussi une copie sur un AUTRE disque : Parametres > Sauvegardes.
-  - Consultation a distance par le responsable (telephone) : voir ACCES-A-DISTANCE.txt (reseau prive Tailscale).
-  - Documentation complete : README.md, docs\ARCHITECTURE.md, docs\OFFLINE.md
+  - Configurez aussi une copie sur un AUTRE support, a VOUS : Parametres > Sauvegardes > "copie supplementaire"
+    (un disque externe, ou un dossier Google Drive / OneDrive de votre compte). Indiquez le chemin complet.
+    Le dossier "data" lui-meme ne doit PAS etre dans un dossier synchronise.
+
+VOTRE ACCES A DISTANCE (depuis votre telephone ou un autre ordinateur)
+  Voir le fichier ACCES-A-DISTANCE.txt (reseau prive Tailscale : rien n'est expose sur Internet).
+
+MISE A JOUR DU LOGICIEL (quand on vous fournit une nouvelle version)
+  Faites d'abord une sauvegarde (Parametres > Sauvegardes). Arretez le logiciel (Ctrl+C). Remplacez tout le
+  contenu de C:\TFPOOL par celui de la nouvelle version SAUF le dossier "data", qui doit rester en place.
+  Relancez 2-Demarrer-TFPOOL.bat : vos donnees sont conservees.
+
+DOCUMENTATION COMPLETE : README.md, docs\ARCHITECTURE.md, docs\OFFLINE.md

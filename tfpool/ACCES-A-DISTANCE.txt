@@ -1,33 +1,43 @@
-TF POOL - ACCES A DISTANCE POUR LE RESPONSABLE
-==============================================
-(consulter et utiliser le logiciel depuis son telephone ou un ordinateur, hors de la salle)
+TF POOL - ACCES A DISTANCE POUR LE GERANT
+=========================================
+(voir et utiliser le logiciel depuis votre telephone ou un autre ordinateur, hors de la salle)
 
 PRINCIPE
-  - Les donnees restent sur le PC de la salle. Rien n'est copie ailleurs.
-  - Le responsable se connecte a ce PC par un reseau PRIVE (Tailscale, gratuit pour un petit usage).
+  - Vos donnees restent sur le PC de la salle. Rien n'est copie ailleurs.
+  - Vous vous connectez a ce PC par un reseau PRIVE : Tailscale (gratuit pour un petit usage).
   - Aucun "port" n'est ouvert sur la box : le logiciel n'est PAS visible sur Internet.
   - Pour que ca marche, le PC de la salle doit etre ALLUME, avec TF POOL demarre (2-Demarrer-TFPOOL.bat)
     et connecte a Internet. Si le PC est eteint (coupure de courant...), l'acces a distance ne marche pas.
+    Dans la salle, le logiciel marche toujours, avec ou sans Internet.
 
 A FAIRE UNE SEULE FOIS
   1. Sur le PC de la salle : installez Tailscale (https://tailscale.com/download), ouvrez-le et connectez-vous
-     avec un compte (Google, Microsoft ou Apple). C'est le compte du PROPRIETAIRE.
-  2. Sur le telephone du responsable : installez l'application "Tailscale" (Play Store ou App Store), puis
-     donnez-lui l'acces au PC de la salle de l'une de ces deux manieres :
-       a) La plus simple : il se connecte dans l'application avec le MEME compte que le PC.
-       b) La plus propre : sur https://login.tailscale.com (page "Machines"), menu du PC de la salle > "Share",
-          saisissez l'adresse e-mail du responsable ; il accepte l'invitation avec son propre compte Tailscale.
+     avec VOTRE compte personnel (Google, Microsoft ou Apple). Gardez precieusement cet identifiant :
+     il est a vous, et c'est lui qui controle l'acces a distance.
+     Dans les reglages de Tailscale sur le PC, activez "Run unattended" si l'option est proposee : Tailscale
+     reste alors connecte meme si aucune session Windows n'est ouverte.
+  2. Sur votre telephone : installez l'application "Tailscale" (Play Store ou App Store) et connectez-vous
+     avec le MEME compte que sur le PC.
   3. Sur le PC de la salle : faites un CLIC DROIT sur  5-Autoriser-acces-a-distance.bat  puis
-     "Executer en tant qu'administrateur". (Autorise uniquement le reseau prive Tailscale a joindre TF POOL.)
+     "Executer en tant qu'administrateur". (Autorise uniquement votre reseau prive Tailscale a joindre TF POOL.)
   4. Dans l'application Tailscale, reperez l'adresse du PC de la salle : elle ressemble a  100.101.102.103
-  5. Le responsable ouvre dans son navigateur :   http://100.101.102.103:3000   (avec VOTRE adresse)
-     et se connecte avec SON compte TF POOL (cree dans le menu "Employes").
-     Astuce : il peut ajouter cette page aux favoris.
+     (aussi visible sur https://login.tailscale.com > page "Machines").
+  5. Sur votre telephone, ouvrez dans le navigateur :   http://100.101.102.103:3000   (avec VOTRE adresse)
+     et connectez-vous avec votre compte gerant TF POOL.
+     Astuce : ajoutez cette page aux favoris.
+  Autre ordinateur : installez Tailscale dessus, connectez-vous avec le meme compte, ouvrez la meme adresse.
 
 AU QUOTIDIEN
-  - Rien a faire : il ouvre le favori. Il voit les memes donnees que la salle, en direct, avec les droits de son role.
-  - Deconnexion automatique apres 12 h d'inactivite. Un compte desactive est deconnecte immediatement.
-  - Chaque action est inscrite a son nom dans le Journal d'activite.
+  - Rien a faire : vous ouvrez le favori. Vous voyez les memes donnees que la salle, en direct.
+  - Deconnexion automatique apres 12 h d'inactivite.
+  - Chaque action est inscrite a votre nom dans le Journal d'activite.
+
+DONNER UN ACCES A UNE AUTRE PERSONNE (aide informatique, associe...)
+  - Pour qu'elle atteigne le PC : sur https://login.tailscale.com, page "Machines", menu du PC de la salle > "Share",
+    et saisissez son adresse e-mail. Vous pouvez retirer ce partage a tout moment.
+  - Dans TF POOL : menu "Employes" > "Nouveau compte", avec un role limite aux droits dont elle a besoin
+    (inutile de lui donner l'acces aux finances). Vous pouvez desactiver ce compte quand vous voulez.
+  - Ne communiquez JAMAIS votre propre mot de passe gerant.
 
 SI CA NE S'OUVRE PAS
   - Le PC de la salle est-il allume, avec la fenetre noire de TF POOL ouverte ?

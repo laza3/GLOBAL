@@ -30,10 +30,10 @@ Ouvrez ensuite **http://localhost:3000** sur ce PC. Au **premier lancement**, un
 * **Démarrage automatique** (Windows) : planificateur de tâches → « au démarrage de l'ordinateur » → `npm start` dans le dossier
   `tfpool`, ou un gestionnaire de processus comme [PM2](https://pm2.keymetrics.io) (`pm2 start dist/server.js --name tfpool`).
 
-### Consultation à distance par le gérant / le responsable (téléphone)
+### Consultation à distance par le gérant (téléphone)
 **Recommandé : réseau privé [Tailscale](https://tailscale.com)** (gratuit) — aucun port ouvert sur la box, rien d'exposé sur Internet.
-Le PC de la salle et le téléphone rejoignent le même réseau privé ; le responsable ouvre `http://100.x.y.z:3000` (adresse Tailscale du PC)
-et se connecte avec **son compte** (mêmes permissions que sur place). Pas-à-pas : [`ACCES-A-DISTANCE.txt`](ACCES-A-DISTANCE.txt)
+Le PC de la salle et le téléphone rejoignent le même réseau privé ; le gérant ouvre `http://100.x.y.z:3000` (adresse Tailscale du PC)
+et se connecte avec **son compte gérant** (le compte Tailscale est le sien, pas celui de l'installateur). Pas-à-pas : [`ACCES-A-DISTANCE.txt`](ACCES-A-DISTANCE.txt)
 (sous Windows, `5-Autoriser-acces-a-distance.bat` ouvre le pare-feu pour le seul réseau Tailscale).
 
 *Option avancée — adresse HTTPS publique* ([Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/),
