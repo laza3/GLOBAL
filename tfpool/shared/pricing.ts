@@ -31,6 +31,16 @@ export interface PricingConfig {
    * Exclusif avec « minutes supplémentaires ». Absent (anciennes sessions) = désactivé → comportement d'origine.
    */
   repeatGrid?: boolean;
+  /**
+   * Mode « TF POOL » (demi-heure / heure non définie). Utilise la PREMIÈRE tranche (ex. 30 min = 5 000 Ar) et la DERNIÈRE (ex. 1 h = 8 000 Ar) :
+   *  - sessionMode 'hourly' (défaut : heure non définie, ou durée annoncée de 1 h et plus) : jusqu'à la 1re tranche → son prix (5 000) ;
+   *    au-delà, tarif horaire au prorata par demi-heure ENTAMÉE (8 000 Ar l'heure = 4 000 Ar la demi-heure) : 1 h 30 = 12 000, 2 h = 16 000 ;
+   *  - sessionMode 'block' (le client annonce « 30 min ») : chaque demi-heure entamée coûte le prix de la 1re tranche (30 min + 30 min = 10 000).
+   * Exclusif avec « répéter la grille » et « minutes supplémentaires ».
+   */
+  openTime?: boolean;
+  /** Mode de CETTE session (copié dans l'instantané de la session ; modifiable pendant la partie). Ignoré sans `openTime`. */
+  sessionMode?: 'block' | 'hourly';
   /** Arrondi appliqué au temps facturable avant de chercher la tranche. */
   roundingMode: RoundingMode;
   roundingStepMinutes: number;
@@ -73,6 +83,9 @@ export function validatePricingConfig(cfg: PricingConfig): string[] {
   }
   if (cfg.repeatGrid && cfg.extraStepMinutes != null)
     errors.push('Choisissez UNE seule règle au-delà de la dernière tranche : répéter la grille OU des minutes supplémentaires.');
+  if (cfg.openTime && (cfg.repeatGrid || cfg.extraStepMinutes != null))
+    errors.push('Le mode « demi-heure / heure non définie » ne se combine pas avec « répéter la grille » ni « minutes supplémentaires ».');
+  if (cfg.openTime && cfg.tiers.length < 2) errors.push('Le mode « demi-heure / heure non définie » demande deux tranches : la demi-heure et l\'heure.');
   if ((cfg.extraStepMinutes == null) !== (cfg.extraStepPrice == null))
     errors.push('Les minutes supplémentaires nécessitent à la fois une durée de palier ET un prix.');
   if (cfg.extraStepMinutes != null && cfg.extraStepMinutes <= 0) errors.push('Le palier supplémentaire doit être > 0 minute.');
@@ -102,6 +115,19 @@ export function computeSessionPrice(cfg: PricingConfig, elapsedMs: number): Pric
   if (cfg.roundingMode !== 'none' && cfg.roundingStepMinutes > 0) {
     const s = cfg.roundingStepMinutes;
     t = cfg.roundingMode === 'up' ? Math.ceil(t / s) * s : cfg.roundingMode === 'down' ? Math.floor(t / s) * s : Math.round(t / s) * s;
+  }
+
+  if (cfg.openTime && tiers.length >= 2) {
+    const first = tiers[0]!;
+    const last = tiers[tiers.length - 1]!;
+    const unit = first.upTo; // durée de la « demi-heure » (30 min)
+    const n = Math.max(1, Math.ceil((t - 1e-9) / unit)); // nombre de demi-heures entamées
+    if (cfg.sessionMode === 'block') {
+      return { amount: n * first.price, elapsedMinutes, billedMinutes: t, tierIndex: 0, extraSteps: n - 1, needsReview: false, label: n === 1 ? `Demi-heure (${fmtMin(unit)})` : `${n} × demi-heure (${fmtMin(unit)})` };
+    }
+    const half = Math.round((last.price * unit) / last.upTo); // prix d'une demi-heure au tarif horaire (8 000 Ar l'heure → 4 000)
+    if (t <= unit + 1e-9) return { amount: first.price, elapsedMinutes, billedMinutes: t, tierIndex: 0, extraSteps: 0, needsReview: false, label: `Demi-heure (${fmtMin(unit)})` };
+    return { amount: n * half, elapsedMinutes, billedMinutes: t, tierIndex: tiers.length - 1, extraSteps: n - 1, needsReview: false, label: `Tarif horaire : ${n} × ${fmtMin(unit)} entamées` };
   }
 
   const idx = tiers.findIndex((tier) => t <= tier.upTo + 1e-9);
@@ -158,4 +184,19 @@ export function computeSessionPrice(cfg: PricingConfig, elapsedMs: number): Pric
     needsReview: true,
     label: `Au-delà de ${fmtMin(last.upTo)} : tarif supplémentaire non configuré — montant à valider`,
   };
+}
+
+/**
+ * Mode demi-heure / heure non définie : dans combien de minutes le prix change-t-il, et à combien ? (aide à annoncer le prix au client).
+ * Retourne null hors de ce mode.
+ */
+export function nextPriceStep(cfg: PricingConfig, elapsedMs: number): { inMinutes: number; amount: number } | null {
+  if (!cfg.openTime) return null;
+  const tiers = normalizeTiers(cfg.tiers);
+  if (tiers.length < 2) return null;
+  const unit = tiers[0]!.upTo;
+  const t = Math.max(0, elapsedMs / 60_000 - Math.max(0, cfg.graceMinutes));
+  if (cfg.roundingMode !== 'none') return null; // un arrondi du temps rend l'annonce trompeuse
+  const boundary = Math.max(1, Math.ceil((t - 1e-9) / unit)) * unit;
+  return { inMinutes: Math.max(0, Math.ceil(boundary + Math.max(0, cfg.graceMinutes) - elapsedMs / 60_000)), amount: computeSessionPrice(cfg, (boundary + Math.max(0, cfg.graceMinutes) + 0.5) * 60_000).amount };
 }

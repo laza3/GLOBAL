@@ -15,6 +15,7 @@ export interface Plan {
   extraStepMinutes: number | null;
   extraStepPrice: number | null;
   repeatGrid: boolean;
+  openTime: boolean;
   roundingMode: RoundingMode;
   roundingStepMinutes: number;
   graceMinutes: number;
@@ -42,6 +43,7 @@ export function rowToPlan(r: Record<string, any>): Plan {
     extraStepMinutes: r.extra_step_minutes,
     extraStepPrice: r.extra_step_price,
     repeatGrid: !!r.repeat_grid,
+    openTime: !!r.open_time,
     roundingMode: r.rounding_mode,
     roundingStepMinutes: r.rounding_step_minutes,
     graceMinutes: r.grace_minutes,
@@ -62,6 +64,7 @@ export const planConfig = (p: Plan): PricingConfig => ({
   extraStepMinutes: p.extraStepMinutes,
   extraStepPrice: p.extraStepPrice,
   repeatGrid: p.repeatGrid,
+  openTime: p.openTime,
   roundingMode: p.roundingMode,
   roundingStepMinutes: p.roundingStepMinutes,
   graceMinutes: p.graceMinutes,

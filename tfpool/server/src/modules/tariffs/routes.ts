@@ -22,6 +22,7 @@ const planSchema = z.object({
   extraStepMinutes: z.number().int().min(1).max(240).nullable().default(null),
   extraStepPrice: zAmount.nullable().default(null),
   repeatGrid: z.boolean().default(false),
+  openTime: z.boolean().default(false),
   roundingMode: z.enum(['none', 'up', 'nearest', 'down']).default('none'),
   roundingStepMinutes: z.number().int().min(1).max(120).default(1),
   graceMinutes: z.number().int().min(0).max(60).default(0),
@@ -37,7 +38,7 @@ type PlanInput = z.infer<typeof planSchema>;
 
 function checkPlan(b: PlanInput) {
   const errors = validatePricingConfig({
-    tiers: b.tiers, extraStepMinutes: b.extraStepMinutes, extraStepPrice: b.extraStepPrice, repeatGrid: b.repeatGrid,
+    tiers: b.tiers, extraStepMinutes: b.extraStepMinutes, extraStepPrice: b.extraStepPrice, repeatGrid: b.repeatGrid, openTime: b.openTime,
     roundingMode: b.roundingMode, roundingStepMinutes: b.roundingStepMinutes, graceMinutes: b.graceMinutes,
   });
   if (errors.length) throw badRequest(errors[0]!, errors);
@@ -50,9 +51,9 @@ const logChange = (user: AuthUser, entity: 'plan' | 'promotion', id: number, nam
     .prepare('INSERT INTO tariff_changes (at, user_id, username, entity, entity_id, entity_name, action, before, after, reason) VALUES (?,?,?,?,?,?,?,?,?,?)')
     .run(Date.now(), user.id, user.username, entity, id, name, action, before ? JSON.stringify(before) : null, after ? JSON.stringify(after) : null, reason ?? null);
 
-const insertPlanSql = `INSERT INTO tariff_plans (name, description, kind, is_default, is_active, priority, tiers, extra_step_minutes, extra_step_price, repeat_grid,
+const insertPlanSql = `INSERT INTO tariff_plans (name, description, kind, is_default, is_active, priority, tiers, extra_step_minutes, extra_step_price, repeat_grid, open_time,
   rounding_mode, rounding_step_minutes, grace_minutes, applies_table_ids, applies_days, applies_from, applies_to, valid_from, valid_until, version, created_at, updated_at)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`;
+  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`;
 
 tariffsRouter.get('/plans', requirePerm('tariffs.view', 'tables.view', 'sessions.operate'), (_req, res) => {
   res.json({ plans: listPlans(true) });
@@ -65,7 +66,7 @@ tariffsRouter.post('/plans', requirePerm('tariffs.manage'), (req, res) => {
     const now = Date.now();
     const r = getDb()
       .prepare(insertPlanSql)
-      .run(b.name, b.description ?? null, 'special', 0, 1, b.priority, JSON.stringify(b.tiers), b.extraStepMinutes, b.extraStepPrice, b.repeatGrid ? 1 : 0, b.roundingMode, b.roundingStepMinutes, b.graceMinutes,
+      .run(b.name, b.description ?? null, 'special', 0, 1, b.priority, JSON.stringify(b.tiers), b.extraStepMinutes, b.extraStepPrice, b.repeatGrid ? 1 : 0, b.openTime ? 1 : 0, b.roundingMode, b.roundingStepMinutes, b.graceMinutes,
         b.appliesTableIds ? JSON.stringify(b.appliesTableIds) : null, b.appliesDays ? JSON.stringify(b.appliesDays) : null, b.appliesFrom, b.appliesTo, b.validFrom, b.validUntil, now, now);
     const pid = Number(r.lastInsertRowid);
     logChange(req.user!, 'plan', pid, b.name, 'create', null, getPlan(pid), b.reason);
@@ -85,10 +86,10 @@ tariffsRouter.put('/plans/:id', requirePerm('tariffs.manage'), (req, res) => {
     const next = before.kind === 'standard' ? { ...b, appliesTableIds: null, appliesDays: null, appliesFrom: null, appliesTo: null, validFrom: null, validUntil: null } : b;
     getDb()
       .prepare(
-        `UPDATE tariff_plans SET name=?, description=?, priority=?, tiers=?, extra_step_minutes=?, extra_step_price=?, repeat_grid=?, rounding_mode=?, rounding_step_minutes=?, grace_minutes=?,
+        `UPDATE tariff_plans SET name=?, description=?, priority=?, tiers=?, extra_step_minutes=?, extra_step_price=?, repeat_grid=?, open_time=?, rounding_mode=?, rounding_step_minutes=?, grace_minutes=?,
           applies_table_ids=?, applies_days=?, applies_from=?, applies_to=?, valid_from=?, valid_until=?, version = version + 1, updated_at=? WHERE id=?`,
       )
-      .run(next.name, next.description ?? null, next.priority, JSON.stringify(next.tiers), next.extraStepMinutes, next.extraStepPrice, next.repeatGrid ? 1 : 0, next.roundingMode, next.roundingStepMinutes, next.graceMinutes,
+      .run(next.name, next.description ?? null, next.priority, JSON.stringify(next.tiers), next.extraStepMinutes, next.extraStepPrice, next.repeatGrid ? 1 : 0, next.openTime ? 1 : 0, next.roundingMode, next.roundingStepMinutes, next.graceMinutes,
         next.appliesTableIds ? JSON.stringify(next.appliesTableIds) : null, next.appliesDays ? JSON.stringify(next.appliesDays) : null, next.appliesFrom, next.appliesTo, next.validFrom, next.validUntil, Date.now(), id);
     const after = getPlan(id);
     logChange(req.user!, 'plan', id, after.name, 'update', before, after, b.reason);
