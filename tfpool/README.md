@@ -12,7 +12,7 @@ Application web installable (PWA), pensée pour le PC de la salle, les tablettes
 Prérequis : **Node.js 22 ou plus récent** ([nodejs.org](https://nodejs.org)).
 
 **Sous Windows, le plus simple** : utilisez le ZIP « TFPOOL-installation » (composants et logiciel déjà prêts, aucun Internet
-nécessaire) et double-cliquez sur `1-Installer-TFPOOL.bat`, puis `2-Demarrer-TFPOOL.bat` (voir `LISEZ-MOI.txt`).
+nécessaire) et double-cliquez sur `1-Installer-TFPOOL.bat`, puis « **TF POOL Manager** » (raccourci avec le logo, créé dans le dossier et sur le Bureau ; il lance `2-Demarrer-TFPOOL.bat`) — voir `LISEZ-MOI.txt`.
 À partir des sources :
 
 ```bash

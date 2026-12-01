@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title TF POOL - Serveur (NE PAS FERMER cette fenetre)
+title TF POOL Manager - Serveur (NE PAS FERMER cette fenetre)
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
@@ -21,7 +21,7 @@ if not exist "dist\server.js" (
 )
 set NODE_ENV=production
 echo ============================================================
-echo   TF POOL - serveur en marche
+echo   TF POOL Manager - serveur en marche
 echo   Adresse sur CE PC : http://localhost:3000
 echo   NE FERMEZ PAS cette fenetre pendant que la salle travaille.
 echo   Pour arreter proprement : appuyez sur Ctrl+C

@@ -20,6 +20,7 @@ ap.add_argument('--update', action='store_true')
 ap.add_argument('--out', default=str(ROOT / 'release'))
 ap.add_argument('--no-build', action='store_true')
 ap.add_argument('--include', action='append', default=[])
+ap.add_argument('--raccourcis', action='store_true', help="la mise à jour (re)crée le raccourci « TF POOL Manager » sur le Bureau (Windows)")
 args = ap.parse_args()
 want_full = args.full or not args.update
 want_update = args.update or not args.full
@@ -123,7 +124,7 @@ try:
         content = up / 'contenu'
         replace = ['dist', 'client/dist', 'docs', 'shared']
         copy = ['package.json', 'package-lock.json', 'LISEZ-MOI.txt', 'ACCES-A-DISTANCE.txt', 'README.md', 'CHANGELOG.md',
-                'outils/annuler-mise-a-jour.mjs'] + args.include
+                'outils/annuler-mise-a-jour.mjs', 'outils/creer-raccourci.ps1', 'outils/tfpool.ico'] + args.include
         for p in replace:
             shutil.copytree(ROOT / p, content / p)
         for p in copy:
@@ -135,6 +136,7 @@ try:
             'name': 'TF POOL', 'version': VERSION, 'builtAt': datetime.now(timezone.utc).isoformat(timespec='seconds'),
             'lockHash': lock_hash(ROOT / 'package-lock.json'),
             'replace': replace, 'copy': copy, 'notes': notes,
+            'postInstall': ['raccourcis'] if args.raccourcis else [],
         }
         (content / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding='utf-8')
         (up / 'outils').mkdir()

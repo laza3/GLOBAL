@@ -21,7 +21,7 @@ login() { curl -s -c cj "${H[@]}" -d '{"username":"gerant","password":"MotDePass
 health() { curl -s "localhost:$PORT/api/health" | python3 -c 'import json,sys;print(json.load(sys.stdin)["version"])'; }
 
 echo "== Fabrication des paquets (version $VERSION)"
-python3 "$REPO/outils/build-release.py" --out "$WORK/rel" --include 6-Annuler-derniere-mise-a-jour.bat | grep -E "zip|rror"
+python3 "$REPO/outils/build-release.py" --out "$WORK/rel" --include 6-Annuler-derniere-mise-a-jour.bat --raccourcis | grep -E "zip|rror"
 python3 -I -c "
 import zipfile
 zipfile.ZipFile('$WORK/rel/TFPOOL-installation-v$VERSION.zip').extractall('$WORK')
@@ -62,6 +62,8 @@ chk "version après" "$(ver)" "$VERSION"
 chk "ancienne version conservée" "$(test -f "$INST/_ancienne-version/snapshot.json" && echo oui || echo non)" "oui"
 chk "copie protégée de la sauvegarde d'avant" "$(ls "$INST/data/backups" | grep -c '^avant-mise-a-jour-v1.0.0-')" "1"
 chk "journal des mises à jour" "$(grep -c "OK 1.0.0 -> $VERSION" "$INST/data/historique-mises-a-jour.txt")" "1"
+chk "icône et script de raccourci installés dans outils/" "$(ls "$INST/outils" | grep -cE '^(tfpool.ico|creer-raccourci.ps1)$')" "2"
+chk "étape raccourcis : ignorée proprement hors Windows" "$(grep -c 'Raccourci Windows ignoré' t3.log)" "1"
 
 echo "== T4 : après la mise à jour, les données sont là"
 startsrv

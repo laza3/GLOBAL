@@ -6,7 +6,7 @@ PRINCIPE
   - Vos donnees restent sur le PC de la salle. Rien n'est copie ailleurs.
   - Vous vous connectez a ce PC par un reseau PRIVE : Tailscale (gratuit pour un petit usage).
   - Aucun "port" n'est ouvert sur la box : le logiciel n'est PAS visible sur Internet.
-  - Pour que ca marche, le PC de la salle doit etre ALLUME, avec TF POOL demarre (2-Demarrer-TFPOOL.bat)
+  - Pour que ca marche, le PC de la salle doit etre ALLUME, avec TF POOL demarre ("TF POOL Manager")
     et connecte a Internet. Si le PC est eteint (coupure de courant...), l'acces a distance ne marche pas.
     Dans la salle, le logiciel marche toujours, avec ou sans Internet.
 

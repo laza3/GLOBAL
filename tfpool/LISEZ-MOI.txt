@@ -10,9 +10,10 @@ POUR INSTALLER (une seule fois, sur le PC PRINCIPAL de la salle)
      - Evitez le Bureau : OneDrive peut y copier les donnees et les abimer.
      - Astuce : clic droit sur le ZIP > Proprietes > cochez "Debloquer" > OK, AVANT de decompresser.
   3. Double-cliquez sur   1-Installer-TFPOOL.bat
-     (il verifie tout et cree un raccourci "TF POOL" sur le Bureau ; aucun Internet requis,
+     (il verifie tout et cree le raccourci "TF POOL Manager" (logo TF POOL) dans le dossier et sur le Bureau ;
+      aucun Internet requis,
       les composants sont deja dans le dossier)
-  4. Quand c'est termine, double-cliquez sur   2-Demarrer-TFPOOL.bat
+  4. Quand c'est termine, double-cliquez sur   TF POOL Manager   (le logo TF POOL, sur le Bureau ou dans le dossier)
   5. Le navigateur s'ouvre sur http://localhost:3000
      Au PREMIER lancement : creez VOTRE compte gerant et choisissez VOTRE mot de passe (solide).
      Notez-le en lieu sur : il n'existe pas de mot de passe de secours.
@@ -36,7 +37,7 @@ POUR TESTER SANS RISQUE
   (donnees fictives ; vos vraies donnees ne sont pas touchees)
 
 AU QUOTIDIEN
-  - Chaque matin : double-clic sur 2-Demarrer-TFPOOL.bat (ou le raccourci "TF POOL" du Bureau).
+  - Chaque matin : double-clic sur "TF POOL Manager" (logo TF POOL, sur le Bureau ou dans le dossier).
   - NE FERMEZ PAS la fenetre noire pendant que la salle travaille.
   - Pour arreter : Ctrl+C dans la fenetre noire (une sauvegarde de securite est faite).
   - Les donnees sont dans le dossier "data" (C:\TFPOOL\data). Ne le supprimez jamais.
@@ -53,7 +54,7 @@ IMPORTANT : UNE SEULE COPIE ACTIVE
 COUPURE DE COURANT / PAS D'INTERNET
   - Le logiciel NE NECESSITE PAS Internet pour travailler dans la salle : il tourne sur le PC principal.
   - Une coupure de courant eteint le PC, donc le logiciel s'arrete. Au retour du courant : rallumez le PC
-    et double-cliquez sur 2-Demarrer-TFPOOL.bat. Tout ce qui etait deja enregistre (paiements, sessions,
+    et double-cliquez sur "TF POOL Manager". Tout ce qui etait deja enregistre (paiements, sessions,
     commandes...) est conserve ; chaque operation est ecrite sur le disque avant d'etre confirmee.
   - Les chronometres des sessions en cours continuent de compter pendant la coupure (ils sont calcules depuis
     l'heure de debut). Verifiez-les et corrigez le montant a la cloture si necessaire (droit du gerant).

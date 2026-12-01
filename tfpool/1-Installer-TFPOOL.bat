@@ -34,13 +34,13 @@ call npm run build
 if errorlevel 1 goto npmfail
 
 :shortcut
-rem Raccourci sur le Bureau (sans importance si cela echoue)
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\TF POOL.lnk'); $s.TargetPath='%~dp02-Demarrer-TFPOOL.bat'; $s.WorkingDirectory='%~dp0'; $s.Save()" >nul 2>nul
+rem Raccourci "TF POOL Manager" avec le logo, dans le dossier et sur le Bureau (sans importance si cela echoue)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0outils\creer-raccourci.ps1" >nul 2>nul
 echo.
 echo ============================================================
 echo   Installation terminee.
 echo   Pour utiliser le logiciel : double-cliquez sur
-echo   "2-Demarrer-TFPOOL.bat" (ou sur le raccourci "TF POOL" du Bureau).
+echo   "TF POOL Manager" (logo TF POOL, dans ce dossier et sur le Bureau).
 echo ============================================================
 pause
 exit /b 0

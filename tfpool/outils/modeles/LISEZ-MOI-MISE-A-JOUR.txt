@@ -11,7 +11,7 @@ COMMENT L'INSTALLER (environ 2 minutes)
      (si Windows affiche "a protege votre ordinateur" : Informations complementaires > Executer quand meme)
   3. Suivez les messages dans la fenetre noire. Si TF POOL est ouvert, il demande de le fermer
      (Ctrl+C dans la fenetre noire de TF POOL), puis vous appuyez sur Entree.
-  4. Quand c'est ecrit "Mise a jour terminee", relancez TF POOL (2-Demarrer-TFPOOL.bat).
+  4. Quand c'est ecrit "Mise a jour terminee", relancez TF POOL (double-clic sur "TF POOL Manager").
   5. Vous pouvez ensuite supprimer le ZIP et le dossier extrait.
 
 CE QUI SE PASSE

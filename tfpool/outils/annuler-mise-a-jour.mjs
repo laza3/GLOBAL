@@ -67,5 +67,5 @@ out('');
 out('============================================================');
 out(`  Retour effectué : TF POOL est de nouveau en version ${meta.version}.`);
 out('  Vos données, comptes et réglages n\'ont pas été modifiés par ce retour.');
-out('  Relancez TF POOL :  2-Demarrer-TFPOOL.bat');
+out('  Relancez TF POOL :  "TF POOL Manager" (logo TF POOL)');
 out('============================================================');

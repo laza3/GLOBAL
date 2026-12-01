@@ -200,6 +200,15 @@ if (!b2.ok) rollback(`la nouvelle version n'arrive pas à ouvrir vos données :\
 ok('La base de données s\'ouvre correctement avec la nouvelle version');
 ok(b2.text.split('\n').join('\n      '));
 
+// Étape facultative demandée par certaines mises à jour : (re)créer le raccourci « TF POOL Manager » (Windows). Sans gravité si elle échoue.
+if (Array.isArray(manifest.postInstall) && manifest.postInstall.includes('raccourcis')) {
+  if (process.platform === 'win32') {
+    const r = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(install, 'outils', 'creer-raccourci.ps1')], { encoding: 'utf8', timeout: 60_000 });
+    if (r.status === 0) ok('Raccourci « TF POOL Manager » créé (dossier du logiciel et Bureau)');
+    else note('Le raccourci n\'a pas pu être créé (sans gravité) : ' + `${r.stdout || ''}${r.stderr || ''}`.trim().slice(0, 200));
+  } else note('Raccourci Windows ignoré (autre système)');
+}
+
 if (path.resolve(PKG) === install) rmrf(CONTENT); // mise à jour décompressée dans le dossier même : on enlève le contenu devenu inutile
 log(`OK ${oldVersion} -> ${manifest.version}`);
 rl?.close();
@@ -214,6 +223,6 @@ if (Array.isArray(manifest.notes) && manifest.notes.length) {
   for (const n of manifest.notes) out('   - ' + n);
 }
 out('');
-out('  Relancez TF POOL :  2-Demarrer-TFPOOL.bat  (ou le raccourci du Bureau)');
+out('  Relancez TF POOL :  double-clic sur « TF POOL Manager » (logo TF POOL, Bureau ou dossier)');
 out('  En cas de problème :  6-Annuler-derniere-mise-a-jour.bat');
 out('============================================================');
