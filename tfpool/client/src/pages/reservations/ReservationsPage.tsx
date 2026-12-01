@@ -186,7 +186,7 @@ function ReservationModal({ init, date, tables, onClose }: { init: { r?: Reserva
       }>
       <div className="col" style={{ gap: 16 }}>
         {r?.cancelReason && <Notice tone="bad">Annulée : {r.cancelReason}</Notice>}
-        <Field label="Client"><CustomerPicker value={picker} onChange={setPicker} /></Field>
+        <Field label="Client"><CustomerPicker value={picker} onChange={setPicker} quickCreate={canManage && !readOnly} placeholder="Nom ou numéro…" /></Field>
         <div className="form-grid">
           <Field label="Téléphone"><div className="input-with-icon"><Phone size={16} /><Input value={phone || picker.customer?.phone || ''} onChange={(e) => setPhone(e.target.value)} inputMode="tel" disabled={readOnly} /></div></Field>
           <Field label="Table"><Select value={tableId} onChange={(e) => setTableId(Number(e.target.value))} disabled={readOnly}>{tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
