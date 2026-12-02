@@ -45,17 +45,14 @@ export function CarteTab() {
           <div className="input-with-icon" style={{ flex: '1 1 200px' }}><Search size={16} /><Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Rechercher un plat ou une boisson…" /></div>
           <Segmented value={show} onChange={setShow} options={[{ value: 'all', label: 'Tout' }, { value: 'food', label: 'Plats' }, { value: 'drink', label: 'Boissons' }]} />
           {manage && (
-            <>
-              <Button variant="outline" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Importer depuis Excel</Button>
-              <Button variant="primary" onClick={() => setEdit('new')}><Plus size={16} /> Plat ou boisson</Button>
-            </>
+            <Button variant="primary" onClick={() => setEdit('new')}><Plus size={16} /> Plat ou boisson</Button>
           )}
         </div>
       </div>
       {q.isLoading ? <div className="card-body"><Skeleton h={200} /></div> : !list.length ? (
         <Empty icon={<UtensilsCrossed size={24} />} title={all.length ? 'Aucun résultat' : 'La carte est vide'}
-          action={manage && !all.length ? <Button variant="primary" onClick={() => setImporting(true)}><FileSpreadsheet size={16} /> Importer mon fichier Excel</Button> : undefined}>
-          {all.length ? 'Essayez un autre mot.' : manage ? 'Le plus rapide : importez votre fichier Excel (plats, recettes, boissons). Vous pouvez aussi ajouter un plat à la main.' : 'Le catalogue est vide.'}
+          action={manage && !all.length ? <Button variant="primary" onClick={() => setEdit('new')}><Plus size={16} /> Ajouter un plat</Button> : undefined}>
+          {all.length ? 'Essayez un autre mot.' : manage ? 'Ajoutez votre premier plat. Pour reprendre d’un coup votre fichier Excel (plats, recettes, boissons), utilisez le lien « Importer depuis un fichier Excel » en bas de cette page.' : 'Le catalogue est vide.'}
         </Empty>
       ) : (
         <div className="table-wrap">
@@ -87,6 +84,11 @@ export function CarteTab() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {manage && (
+        <div className="card-body" style={{ paddingTop: 4, display: 'flex', justifyContent: 'flex-end' }}>
+          <button type="button" className="btn btn-ghost btn-sm" style={{ color: 'var(--text-3)', fontSize: 12.5 }} onClick={() => setImporting(true)}><FileSpreadsheet size={13} /> Importer depuis un fichier Excel</button>
         </div>
       )}
       {edit && <ProductModal product={edit === 'new' ? null : edit} fixedKind="item" onClose={() => setEdit(null)} />}

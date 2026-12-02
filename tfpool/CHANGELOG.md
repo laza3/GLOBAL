@@ -2,6 +2,9 @@
 
 Chaque version a une section « ## x.y.z » ; ses lignes « - » sont reprises comme « Nouveautés » dans le fichier de mise à jour.
 
+## 1.2.1
+- L'import du fichier Excel est devenu discret : plus de bouton dans la barre d'outils de la Carte, seulement un petit lien « Importer depuis un fichier Excel » en bas de la page (réservé à ceux qui gèrent le catalogue).
+
 ## 1.2.0
 - Tarifs : nouveau mode « demi-heure / heure non définie ». Heure non définie : 5 000 Ar jusqu'à 30 min, puis 8 000 Ar l'heure compté par demi-heure entamée (1 h 30 = 12 000 Ar). 30 minutes annoncées : 5 000 Ar chaque demi-heure entamée (30 + 30 min = 10 000 Ar). Actif d'office sur une installation neuve ; sur une installation existante, à choisir dans Paramètres > Tarifs > Modifier.
 - Parties : bouton « 30 min » à côté de « Démarrer » ; le mode peut être changé pendant la partie (crayon sur la table). Les sessions déjà en cours gardent leur calcul.
